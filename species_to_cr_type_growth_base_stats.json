@@ -1,0 +1,1965 @@
+{
+    "Bulbasaur": [
+        45,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 45,
+            "Attack": 49,
+            "Defense": 49,
+            "Speed": 45,
+            "Special": 65
+        }
+    ],
+    "Ivysaur": [
+        45,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 60,
+            "Attack": 62,
+            "Defense": 63,
+            "Speed": 60,
+            "Special": 80
+        }
+    ],
+    "Venusaur": [
+        45,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 80,
+            "Attack": 82,
+            "Defense": 83,
+            "Speed": 80,
+            "Special": 100
+        }
+    ],
+    "Charmander": [
+        45,
+        "Fire",
+        "Fire",
+        "Medium Slow",
+        {
+            "HP": 39,
+            "Attack": 52,
+            "Defense": 43,
+            "Speed": 65,
+            "Special": 50
+        }
+    ],
+    "Charmeleon": [
+        45,
+        "Fire",
+        "Fire",
+        "Medium Slow",
+        {
+            "HP": 58,
+            "Attack": 64,
+            "Defense": 58,
+            "Speed": 80,
+            "Special": 65
+        }
+    ],
+    "Charizard": [
+        45,
+        "Fire",
+        "Flying",
+        "Medium Slow",
+        {
+            "HP": 78,
+            "Attack": 84,
+            "Defense": 78,
+            "Speed": 100,
+            "Special": 85
+        }
+    ],
+    "Squirtle": [
+        45,
+        "Water",
+        "Water",
+        "Medium Slow",
+        {
+            "HP": 44,
+            "Attack": 48,
+            "Defense": 65,
+            "Speed": 43,
+            "Special": 50
+        }
+    ],
+    "Wartortle": [
+        45,
+        "Water",
+        "Water",
+        "Medium Slow",
+        {
+            "HP": 59,
+            "Attack": 63,
+            "Defense": 80,
+            "Speed": 58,
+            "Special": 65
+        }
+    ],
+    "Blastoise": [
+        45,
+        "Water",
+        "Water",
+        "Medium Slow",
+        {
+            "HP": 79,
+            "Attack": 83,
+            "Defense": 100,
+            "Speed": 78,
+            "Special": 85
+        }
+    ],
+    "Caterpie": [
+        255,
+        "Bug",
+        "Bug",
+        "Medium Fast",
+        {
+            "HP": 45,
+            "Attack": 30,
+            "Defense": 35,
+            "Speed": 45,
+            "Special": 20
+        }
+    ],
+    "Metapod": [
+        120,
+        "Bug",
+        "Bug",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 20,
+            "Defense": 55,
+            "Speed": 30,
+            "Special": 25
+        }
+    ],
+    "Butterfree": [
+        45,
+        "Bug",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 45,
+            "Defense": 50,
+            "Speed": 70,
+            "Special": 80
+        }
+    ],
+    "Weedle": [
+        255,
+        "Bug",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 35,
+            "Defense": 30,
+            "Speed": 50,
+            "Special": 20
+        }
+    ],
+    "Kakuna": [
+        120,
+        "Bug",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 45,
+            "Attack": 25,
+            "Defense": 50,
+            "Speed": 35,
+            "Special": 25
+        }
+    ],
+    "Beedrill": [
+        45,
+        "Bug",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 80,
+            "Defense": 40,
+            "Speed": 75,
+            "Special": 45
+        }
+    ],
+    "Pidgey": [
+        255,
+        "Normal",
+        "Flying",
+        "Medium Slow",
+        {
+            "HP": 40,
+            "Attack": 45,
+            "Defense": 40,
+            "Speed": 56,
+            "Special": 35
+        }
+    ],
+    "Pidgeotto": [
+        120,
+        "Normal",
+        "Flying",
+        "Medium Slow",
+        {
+            "HP": 63,
+            "Attack": 60,
+            "Defense": 55,
+            "Speed": 71,
+            "Special": 50
+        }
+    ],
+    "Pidgeot": [
+        45,
+        "Normal",
+        "Flying",
+        "Medium Slow",
+        {
+            "HP": 83,
+            "Attack": 80,
+            "Defense": 75,
+            "Speed": 91,
+            "Special": 70
+        }
+    ],
+    "Rattata": [
+        255,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 30,
+            "Attack": 56,
+            "Defense": 35,
+            "Speed": 72,
+            "Special": 25
+        }
+    ],
+    "Raticate": [
+        127,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 55,
+            "Attack": 81,
+            "Defense": 60,
+            "Speed": 97,
+            "Special": 50
+        }
+    ],
+    "Spearow": [
+        255,
+        "Normal",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 60,
+            "Defense": 30,
+            "Speed": 70,
+            "Special": 31
+        }
+    ],
+    "Fearow": [
+        90,
+        "Normal",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 90,
+            "Defense": 65,
+            "Speed": 100,
+            "Special": 61
+        }
+    ],
+    "Ekans": [
+        255,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 60,
+            "Defense": 44,
+            "Speed": 55,
+            "Special": 40
+        }
+    ],
+    "Arbok": [
+        90,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 85,
+            "Defense": 69,
+            "Speed": 80,
+            "Special": 65
+        }
+    ],
+    "Pikachu": [
+        190,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 55,
+            "Defense": 30,
+            "Speed": 90,
+            "Special": 50
+        }
+    ],
+    "Raichu": [
+        75,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 90,
+            "Defense": 55,
+            "Speed": 100,
+            "Special": 90
+        }
+    ],
+    "Sandshrew": [
+        255,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 75,
+            "Defense": 85,
+            "Speed": 40,
+            "Special": 30
+        }
+    ],
+    "Sandslash": [
+        90,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 75,
+            "Attack": 100,
+            "Defense": 110,
+            "Speed": 65,
+            "Special": 55
+        }
+    ],
+    "Nidoran_F": [
+        235,
+        "Poison",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 55,
+            "Attack": 47,
+            "Defense": 52,
+            "Speed": 41,
+            "Special": 40
+        }
+    ],
+    "Nidorina": [
+        120,
+        "Poison",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 70,
+            "Attack": 62,
+            "Defense": 67,
+            "Speed": 56,
+            "Special": 55
+        }
+    ],
+    "Nidoqueen": [
+        45,
+        "Poison",
+        "Ground",
+        "Medium Slow",
+        {
+            "HP": 90,
+            "Attack": 82,
+            "Defense": 87,
+            "Speed": 76,
+            "Special": 75
+        }
+    ],
+    "Nidoran_M": [
+        235,
+        "Poison",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 46,
+            "Attack": 57,
+            "Defense": 40,
+            "Speed": 50,
+            "Special": 40
+        }
+    ],
+    "Nidorino": [
+        120,
+        "Poison",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 61,
+            "Attack": 72,
+            "Defense": 57,
+            "Speed": 65,
+            "Special": 55
+        }
+    ],
+    "Nidoking": [
+        45,
+        "Poison",
+        "Ground",
+        "Medium Slow",
+        {
+            "HP": 81,
+            "Attack": 92,
+            "Defense": 77,
+            "Speed": 85,
+            "Special": 75
+        }
+    ],
+    "Clefairy": [
+        150,
+        "Normal",
+        "Normal",
+        "Fast",
+        {
+            "HP": 70,
+            "Attack": 45,
+            "Defense": 48,
+            "Speed": 35,
+            "Special": 60
+        }
+    ],
+    "Clefable": [
+        25,
+        "Normal",
+        "Normal",
+        "Fast",
+        {
+            "HP": 95,
+            "Attack": 70,
+            "Defense": 73,
+            "Speed": 60,
+            "Special": 85
+        }
+    ],
+    "Vulpix": [
+        190,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 38,
+            "Attack": 41,
+            "Defense": 40,
+            "Speed": 65,
+            "Special": 65
+        }
+    ],
+    "Ninetales": [
+        75,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 73,
+            "Attack": 76,
+            "Defense": 75,
+            "Speed": 100,
+            "Special": 100
+        }
+    ],
+    "Jigglypuff": [
+        170,
+        "Normal",
+        "Normal",
+        "Fast",
+        {
+            "HP": 115,
+            "Attack": 45,
+            "Defense": 20,
+            "Speed": 20,
+            "Special": 25
+        }
+    ],
+    "Wigglytuff": [
+        50,
+        "Normal",
+        "Normal",
+        "Fast",
+        {
+            "HP": 140,
+            "Attack": 70,
+            "Defense": 45,
+            "Speed": 45,
+            "Special": 50
+        }
+    ],
+    "Zubat": [
+        255,
+        "Poison",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 45,
+            "Defense": 35,
+            "Speed": 55,
+            "Special": 40
+        }
+    ],
+    "Golbat": [
+        90,
+        "Poison",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 75,
+            "Attack": 80,
+            "Defense": 70,
+            "Speed": 90,
+            "Special": 75
+        }
+    ],
+    "Oddish": [
+        255,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 45,
+            "Attack": 50,
+            "Defense": 55,
+            "Speed": 30,
+            "Special": 75
+        }
+    ],
+    "Gloom": [
+        120,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 60,
+            "Attack": 65,
+            "Defense": 70,
+            "Speed": 40,
+            "Special": 85
+        }
+    ],
+    "Vileplume": [
+        45,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 75,
+            "Attack": 80,
+            "Defense": 85,
+            "Speed": 50,
+            "Special": 100
+        }
+    ],
+    "Paras": [
+        190,
+        "Bug",
+        "Grass",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 70,
+            "Defense": 55,
+            "Speed": 25,
+            "Special": 55
+        }
+    ],
+    "Parasect": [
+        75,
+        "Bug",
+        "Grass",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 95,
+            "Defense": 80,
+            "Speed": 30,
+            "Special": 80
+        }
+    ],
+    "Venonat": [
+        190,
+        "Bug",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 55,
+            "Defense": 50,
+            "Speed": 45,
+            "Special": 40
+        }
+    ],
+    "Venomoth": [
+        75,
+        "Bug",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 70,
+            "Attack": 65,
+            "Defense": 60,
+            "Speed": 90,
+            "Special": 90
+        }
+    ],
+    "Diglett": [
+        255,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 10,
+            "Attack": 55,
+            "Defense": 25,
+            "Speed": 95,
+            "Special": 45
+        }
+    ],
+    "Dugtrio": [
+        50,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 80,
+            "Defense": 50,
+            "Speed": 120,
+            "Special": 70
+        }
+    ],
+    "Meowth": [
+        255,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 45,
+            "Defense": 35,
+            "Speed": 90,
+            "Special": 40
+        }
+    ],
+    "Persian": [
+        90,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 70,
+            "Defense": 60,
+            "Speed": 115,
+            "Special": 65
+        }
+    ],
+    "Psyduck": [
+        190,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 52,
+            "Defense": 48,
+            "Speed": 55,
+            "Special": 50
+        }
+    ],
+    "Golduck": [
+        75,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 80,
+            "Attack": 82,
+            "Defense": 78,
+            "Speed": 85,
+            "Special": 80
+        }
+    ],
+    "Mankey": [
+        190,
+        "Fighting",
+        "Fighting",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 80,
+            "Defense": 35,
+            "Speed": 70,
+            "Special": 35
+        }
+    ],
+    "Primeape": [
+        75,
+        "Fighting",
+        "Fighting",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 105,
+            "Defense": 60,
+            "Speed": 95,
+            "Special": 60
+        }
+    ],
+    "Growlithe": [
+        190,
+        "Fire",
+        "Fire",
+        "Slow",
+        {
+            "HP": 55,
+            "Attack": 70,
+            "Defense": 45,
+            "Speed": 60,
+            "Special": 50
+        }
+    ],
+    "Arcanine": [
+        75,
+        "Fire",
+        "Fire",
+        "Slow",
+        {
+            "HP": 90,
+            "Attack": 110,
+            "Defense": 80,
+            "Speed": 95,
+            "Special": 80
+        }
+    ],
+    "Poliwag": [
+        255,
+        "Water",
+        "Water",
+        "Medium Slow",
+        {
+            "HP": 40,
+            "Attack": 50,
+            "Defense": 40,
+            "Speed": 90,
+            "Special": 40
+        }
+    ],
+    "Poliwhirl": [
+        120,
+        "Water",
+        "Water",
+        "Medium Slow",
+        {
+            "HP": 65,
+            "Attack": 65,
+            "Defense": 65,
+            "Speed": 90,
+            "Special": 50
+        }
+    ],
+    "Poliwrath": [
+        45,
+        "Water",
+        "Fighting",
+        "Medium Slow",
+        {
+            "HP": 90,
+            "Attack": 85,
+            "Defense": 95,
+            "Speed": 70,
+            "Special": 70
+        }
+    ],
+    "Abra": [
+        200,
+        "Psychic",
+        "Psychic",
+        "Medium Slow",
+        {
+            "HP": 25,
+            "Attack": 20,
+            "Defense": 15,
+            "Speed": 90,
+            "Special": 105
+        }
+    ],
+    "Kadabra": [
+        100,
+        "Psychic",
+        "Psychic",
+        "Medium Slow",
+        {
+            "HP": 40,
+            "Attack": 35,
+            "Defense": 30,
+            "Speed": 105,
+            "Special": 120
+        }
+    ],
+    "Alakazam": [
+        50,
+        "Psychic",
+        "Psychic",
+        "Medium Slow",
+        {
+            "HP": 55,
+            "Attack": 50,
+            "Defense": 45,
+            "Speed": 120,
+            "Special": 135
+        }
+    ],
+    "Machop": [
+        180,
+        "Fighting",
+        "Fighting",
+        "Medium Slow",
+        {
+            "HP": 70,
+            "Attack": 80,
+            "Defense": 50,
+            "Speed": 35,
+            "Special": 35
+        }
+    ],
+    "Machoke": [
+        90,
+        "Fighting",
+        "Fighting",
+        "Medium Slow",
+        {
+            "HP": 80,
+            "Attack": 100,
+            "Defense": 70,
+            "Speed": 45,
+            "Special": 50
+        }
+    ],
+    "Machamp": [
+        45,
+        "Fighting",
+        "Fighting",
+        "Medium Slow",
+        {
+            "HP": 90,
+            "Attack": 130,
+            "Defense": 80,
+            "Speed": 55,
+            "Special": 65
+        }
+    ],
+    "Bellsprout": [
+        255,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 50,
+            "Attack": 75,
+            "Defense": 35,
+            "Speed": 40,
+            "Special": 70
+        }
+    ],
+    "Weepinbell": [
+        120,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 65,
+            "Attack": 90,
+            "Defense": 50,
+            "Speed": 55,
+            "Special": 85
+        }
+    ],
+    "Victreebel": [
+        45,
+        "Grass",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 80,
+            "Attack": 105,
+            "Defense": 65,
+            "Speed": 70,
+            "Special": 100
+        }
+    ],
+    "Tentacool": [
+        190,
+        "Water",
+        "Poison",
+        "Slow",
+        {
+            "HP": 40,
+            "Attack": 40,
+            "Defense": 35,
+            "Speed": 70,
+            "Special": 100
+        }
+    ],
+    "Tentacruel": [
+        60,
+        "Water",
+        "Poison",
+        "Slow",
+        {
+            "HP": 80,
+            "Attack": 70,
+            "Defense": 65,
+            "Speed": 100,
+            "Special": 120
+        }
+    ],
+    "Geodude": [
+        255,
+        "Rock",
+        "Ground",
+        "Medium Slow",
+        {
+            "HP": 40,
+            "Attack": 80,
+            "Defense": 100,
+            "Speed": 20,
+            "Special": 30
+        }
+    ],
+    "Graveler": [
+        120,
+        "Rock",
+        "Ground",
+        "Medium Slow",
+        {
+            "HP": 55,
+            "Attack": 95,
+            "Defense": 115,
+            "Speed": 35,
+            "Special": 45
+        }
+    ],
+    "Golem": [
+        45,
+        "Rock",
+        "Ground",
+        "Medium Slow",
+        {
+            "HP": 80,
+            "Attack": 110,
+            "Defense": 130,
+            "Speed": 45,
+            "Special": 55
+        }
+    ],
+    "Ponyta": [
+        190,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 85,
+            "Defense": 55,
+            "Speed": 90,
+            "Special": 65
+        }
+    ],
+    "Rapidash": [
+        60,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 100,
+            "Defense": 70,
+            "Speed": 105,
+            "Special": 80
+        }
+    ],
+    "Slowpoke": [
+        190,
+        "Water",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 90,
+            "Attack": 65,
+            "Defense": 65,
+            "Speed": 15,
+            "Special": 40
+        }
+    ],
+    "Slowbro": [
+        75,
+        "Water",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 95,
+            "Attack": 75,
+            "Defense": 110,
+            "Speed": 30,
+            "Special": 80
+        }
+    ],
+    "Magnemite": [
+        190,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 25,
+            "Attack": 35,
+            "Defense": 70,
+            "Speed": 45,
+            "Special": 95
+        }
+    ],
+    "Magneton": [
+        60,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 60,
+            "Defense": 95,
+            "Speed": 70,
+            "Special": 120
+        }
+    ],
+    "Farfetchd": [
+        45,
+        "Normal",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 52,
+            "Attack": 65,
+            "Defense": 55,
+            "Speed": 60,
+            "Special": 58
+        }
+    ],
+    "Doduo": [
+        190,
+        "Normal",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 85,
+            "Defense": 45,
+            "Speed": 75,
+            "Special": 35
+        }
+    ],
+    "Dodrio": [
+        45,
+        "Normal",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 110,
+            "Defense": 70,
+            "Speed": 100,
+            "Special": 60
+        }
+    ],
+    "Seel": [
+        190,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 45,
+            "Defense": 55,
+            "Speed": 45,
+            "Special": 70
+        }
+    ],
+    "Dewgong": [
+        75,
+        "Water",
+        "Ice",
+        "Medium Fast",
+        {
+            "HP": 90,
+            "Attack": 70,
+            "Defense": 80,
+            "Speed": 70,
+            "Special": 95
+        }
+    ],
+    "Grimer": [
+        190,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 80,
+            "Attack": 80,
+            "Defense": 50,
+            "Speed": 25,
+            "Special": 40
+        }
+    ],
+    "Muk": [
+        75,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 105,
+            "Attack": 105,
+            "Defense": 75,
+            "Speed": 50,
+            "Special": 65
+        }
+    ],
+    "Shellder": [
+        190,
+        "Water",
+        "Water",
+        "Slow",
+        {
+            "HP": 30,
+            "Attack": 65,
+            "Defense": 100,
+            "Speed": 40,
+            "Special": 45
+        }
+    ],
+    "Cloyster": [
+        60,
+        "Water",
+        "Ice",
+        "Slow",
+        {
+            "HP": 50,
+            "Attack": 95,
+            "Defense": 180,
+            "Speed": 70,
+            "Special": 85
+        }
+    ],
+    "Gastly": [
+        190,
+        "Ghost",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 30,
+            "Attack": 35,
+            "Defense": 30,
+            "Speed": 80,
+            "Special": 100
+        }
+    ],
+    "Haunter": [
+        90,
+        "Ghost",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 45,
+            "Attack": 50,
+            "Defense": 45,
+            "Speed": 95,
+            "Special": 115
+        }
+    ],
+    "Gengar": [
+        45,
+        "Ghost",
+        "Poison",
+        "Medium Slow",
+        {
+            "HP": 60,
+            "Attack": 65,
+            "Defense": 60,
+            "Speed": 110,
+            "Special": 130
+        }
+    ],
+    "Onix": [
+        45,
+        "Rock",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 45,
+            "Defense": 160,
+            "Speed": 70,
+            "Special": 30
+        }
+    ],
+    "Drowzee": [
+        190,
+        "Psychic",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 48,
+            "Defense": 45,
+            "Speed": 42,
+            "Special": 90
+        }
+    ],
+    "Hypno": [
+        75,
+        "Psychic",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 85,
+            "Attack": 73,
+            "Defense": 70,
+            "Speed": 67,
+            "Special": 115
+        }
+    ],
+    "Krabby": [
+        225,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 30,
+            "Attack": 105,
+            "Defense": 90,
+            "Speed": 50,
+            "Special": 25
+        }
+    ],
+    "Kingler": [
+        60,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 55,
+            "Attack": 130,
+            "Defense": 115,
+            "Speed": 75,
+            "Special": 50
+        }
+    ],
+    "Voltorb": [
+        190,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 30,
+            "Defense": 50,
+            "Speed": 100,
+            "Special": 55
+        }
+    ],
+    "Electrode": [
+        60,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 50,
+            "Defense": 70,
+            "Speed": 140,
+            "Special": 80
+        }
+    ],
+    "Exeggcute": [
+        90,
+        "Grass",
+        "Psychic",
+        "Slow",
+        {
+            "HP": 60,
+            "Attack": 40,
+            "Defense": 80,
+            "Speed": 40,
+            "Special": 60
+        }
+    ],
+    "Exeggutor": [
+        45,
+        "Grass",
+        "Psychic",
+        "Slow",
+        {
+            "HP": 95,
+            "Attack": 95,
+            "Defense": 85,
+            "Speed": 55,
+            "Special": 125
+        }
+    ],
+    "Cubone": [
+        190,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 50,
+            "Defense": 95,
+            "Speed": 35,
+            "Special": 40
+        }
+    ],
+    "Marowak": [
+        75,
+        "Ground",
+        "Ground",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 80,
+            "Defense": 110,
+            "Speed": 45,
+            "Special": 50
+        }
+    ],
+    "Hitmonlee": [
+        45,
+        "Fighting",
+        "Fighting",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 120,
+            "Defense": 53,
+            "Speed": 87,
+            "Special": 35
+        }
+    ],
+    "Hitmonchan": [
+        45,
+        "Fighting",
+        "Fighting",
+        "Medium Fast",
+        {
+            "HP": 50,
+            "Attack": 105,
+            "Defense": 79,
+            "Speed": 76,
+            "Special": 35
+        }
+    ],
+    "Lickitung": [
+        45,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 90,
+            "Attack": 55,
+            "Defense": 75,
+            "Speed": 30,
+            "Special": 60
+        }
+    ],
+    "Koffing": [
+        190,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 65,
+            "Defense": 95,
+            "Speed": 35,
+            "Special": 60
+        }
+    ],
+    "Weezing": [
+        60,
+        "Poison",
+        "Poison",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 90,
+            "Defense": 120,
+            "Speed": 60,
+            "Special": 85
+        }
+    ],
+    "Rhyhorn": [
+        120,
+        "Ground",
+        "Rock",
+        "Slow",
+        {
+            "HP": 80,
+            "Attack": 85,
+            "Defense": 95,
+            "Speed": 25,
+            "Special": 30
+        }
+    ],
+    "Rhydon": [
+        60,
+        "Ground",
+        "Rock",
+        "Slow",
+        {
+            "HP": 105,
+            "Attack": 130,
+            "Defense": 120,
+            "Speed": 40,
+            "Special": 45
+        }
+    ],
+    "Chansey": [
+        30,
+        "Normal",
+        "Normal",
+        "Fast",
+        {
+            "HP": 250,
+            "Attack": 5,
+            "Defense": 5,
+            "Speed": 50,
+            "Special": 105
+        }
+    ],
+    "Tangela": [
+        45,
+        "Grass",
+        "Grass",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 55,
+            "Defense": 115,
+            "Speed": 60,
+            "Special": 100
+        }
+    ],
+    "Kangaskhan": [
+        45,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 105,
+            "Attack": 95,
+            "Defense": 80,
+            "Speed": 90,
+            "Special": 40
+        }
+    ],
+    "Horsea": [
+        225,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 30,
+            "Attack": 40,
+            "Defense": 70,
+            "Speed": 60,
+            "Special": 70
+        }
+    ],
+    "Seadra": [
+        75,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 55,
+            "Attack": 65,
+            "Defense": 95,
+            "Speed": 85,
+            "Special": 95
+        }
+    ],
+    "Goldeen": [
+        225,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 45,
+            "Attack": 67,
+            "Defense": 60,
+            "Speed": 63,
+            "Special": 50
+        }
+    ],
+    "Seaking": [
+        60,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 80,
+            "Attack": 92,
+            "Defense": 65,
+            "Speed": 68,
+            "Special": 80
+        }
+    ],
+    "Staryu": [
+        225,
+        "Water",
+        "Water",
+        "Slow",
+        {
+            "HP": 30,
+            "Attack": 45,
+            "Defense": 55,
+            "Speed": 85,
+            "Special": 70
+        }
+    ],
+    "Starmie": [
+        60,
+        "Water",
+        "Psychic",
+        "Slow",
+        {
+            "HP": 60,
+            "Attack": 75,
+            "Defense": 85,
+            "Speed": 115,
+            "Special": 100
+        }
+    ],
+    "Mr_Mime": [
+        45,
+        "Psychic",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 40,
+            "Attack": 45,
+            "Defense": 65,
+            "Speed": 90,
+            "Special": 100
+        }
+    ],
+    "Scyther": [
+        45,
+        "Bug",
+        "Flying",
+        "Medium Fast",
+        {
+            "HP": 70,
+            "Attack": 110,
+            "Defense": 80,
+            "Speed": 105,
+            "Special": 55
+        }
+    ],
+    "Jynx": [
+        45,
+        "Ice",
+        "Psychic",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 50,
+            "Defense": 35,
+            "Speed": 95,
+            "Special": 95
+        }
+    ],
+    "Electabuzz": [
+        45,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 83,
+            "Defense": 57,
+            "Speed": 105,
+            "Special": 85
+        }
+    ],
+    "Magmar": [
+        45,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 95,
+            "Defense": 57,
+            "Speed": 93,
+            "Special": 85
+        }
+    ],
+    "Pinsir": [
+        45,
+        "Bug",
+        "Bug",
+        "Slow",
+        {
+            "HP": 65,
+            "Attack": 125,
+            "Defense": 100,
+            "Speed": 85,
+            "Special": 55
+        }
+    ],
+    "Tauros": [
+        45,
+        "Normal",
+        "Normal",
+        "Slow",
+        {
+            "HP": 75,
+            "Attack": 100,
+            "Defense": 95,
+            "Speed": 110,
+            "Special": 70
+        }
+    ],
+    "Magikarp": [
+        255,
+        "Water",
+        "Water",
+        "Slow",
+        {
+            "HP": 20,
+            "Attack": 10,
+            "Defense": 55,
+            "Speed": 80,
+            "Special": 20
+        }
+    ],
+    "Gyarados": [
+        45,
+        "Water",
+        "Flying",
+        "Slow",
+        {
+            "HP": 95,
+            "Attack": 125,
+            "Defense": 79,
+            "Speed": 81,
+            "Special": 100
+        }
+    ],
+    "Lapras": [
+        45,
+        "Water",
+        "Ice",
+        "Slow",
+        {
+            "HP": 130,
+            "Attack": 85,
+            "Defense": 80,
+            "Speed": 60,
+            "Special": 95
+        }
+    ],
+    "Ditto": [
+        35,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 48,
+            "Attack": 48,
+            "Defense": 48,
+            "Speed": 48,
+            "Special": 48
+        }
+    ],
+    "Eevee": [
+        45,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 55,
+            "Attack": 55,
+            "Defense": 50,
+            "Speed": 55,
+            "Special": 65
+        }
+    ],
+    "Vaporeon": [
+        45,
+        "Water",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 130,
+            "Attack": 65,
+            "Defense": 60,
+            "Speed": 65,
+            "Special": 110
+        }
+    ],
+    "Jolteon": [
+        45,
+        "Electric",
+        "Electric",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 65,
+            "Defense": 60,
+            "Speed": 130,
+            "Special": 110
+        }
+    ],
+    "Flareon": [
+        45,
+        "Fire",
+        "Fire",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 130,
+            "Defense": 60,
+            "Speed": 65,
+            "Special": 110
+        }
+    ],
+    "Porygon": [
+        45,
+        "Normal",
+        "Normal",
+        "Medium Fast",
+        {
+            "HP": 65,
+            "Attack": 60,
+            "Defense": 70,
+            "Speed": 40,
+            "Special": 75
+        }
+    ],
+    "Omanyte": [
+        45,
+        "Rock",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 35,
+            "Attack": 40,
+            "Defense": 100,
+            "Speed": 35,
+            "Special": 90
+        }
+    ],
+    "Omastar": [
+        45,
+        "Rock",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 70,
+            "Attack": 60,
+            "Defense": 125,
+            "Speed": 55,
+            "Special": 115
+        }
+    ],
+    "Kabuto": [
+        45,
+        "Rock",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 30,
+            "Attack": 80,
+            "Defense": 90,
+            "Speed": 55,
+            "Special": 45
+        }
+    ],
+    "Kabutops": [
+        45,
+        "Rock",
+        "Water",
+        "Medium Fast",
+        {
+            "HP": 60,
+            "Attack": 115,
+            "Defense": 105,
+            "Speed": 80,
+            "Special": 70
+        }
+    ],
+    "Aerodactyl": [
+        45,
+        "Rock",
+        "Flying",
+        "Slow",
+        {
+            "HP": 80,
+            "Attack": 105,
+            "Defense": 65,
+            "Speed": 130,
+            "Special": 60
+        }
+    ],
+    "Snorlax": [
+        25,
+        "Normal",
+        "Normal",
+        "Slow",
+        {
+            "HP": 160,
+            "Attack": 110,
+            "Defense": 65,
+            "Speed": 30,
+            "Special": 65
+        }
+    ],
+    "Articuno": [
+        3,
+        "Ice",
+        "Flying",
+        "Slow",
+        {
+            "HP": 90,
+            "Attack": 85,
+            "Defense": 100,
+            "Speed": 85,
+            "Special": 125
+        }
+    ],
+    "Zapdos": [
+        3,
+        "Electric",
+        "Flying",
+        "Slow",
+        {
+            "HP": 90,
+            "Attack": 90,
+            "Defense": 85,
+            "Speed": 100,
+            "Special": 125
+        }
+    ],
+    "Moltres": [
+        3,
+        "Fire",
+        "Flying",
+        "Slow",
+        {
+            "HP": 90,
+            "Attack": 100,
+            "Defense": 90,
+            "Speed": 90,
+            "Special": 125
+        }
+    ],
+    "Dratini": [
+        45,
+        "Dragon",
+        "Dragon",
+        "Slow",
+        {
+            "HP": 41,
+            "Attack": 64,
+            "Defense": 45,
+            "Speed": 50,
+            "Special": 50
+        }
+    ],
+    "Dragonair": [
+        45,
+        "Dragon",
+        "Dragon",
+        "Slow",
+        {
+            "HP": 61,
+            "Attack": 84,
+            "Defense": 65,
+            "Speed": 70,
+            "Special": 70
+        }
+    ],
+    "Dragonite": [
+        45,
+        "Dragon",
+        "Flying",
+        "Slow",
+        {
+            "HP": 91,
+            "Attack": 134,
+            "Defense": 95,
+            "Speed": 80,
+            "Special": 100
+        }
+    ],
+    "Mewtwo": [
+        3,
+        "Psychic",
+        "Psychic",
+        "Slow",
+        {
+            "HP": 106,
+            "Attack": 110,
+            "Defense": 90,
+            "Speed": 130,
+            "Special": 154
+        }
+    ],
+    "Mew": [
+        45,
+        "Psychic",
+        "Psychic",
+        "Medium Slow",
+        {
+            "HP": 100,
+            "Attack": 100,
+            "Defense": 100,
+            "Speed": 100,
+            "Special": 100
+        }
+    ]
+}

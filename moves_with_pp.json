@@ -1,0 +1,666 @@
+{
+    "Pound": {
+        "id": 1,
+        "max_pp": 35
+    },
+    "Karate_Chop": {
+        "id": 2,
+        "max_pp": 25
+    },
+    "Double_Slap": {
+        "id": 3,
+        "max_pp": 10
+    },
+    "Comet_Punch": {
+        "id": 4,
+        "max_pp": 15
+    },
+    "Mega_Punch": {
+        "id": 5,
+        "max_pp": 20
+    },
+    "Pay_Day": {
+        "id": 6,
+        "max_pp": 20
+    },
+    "Fire_Punch": {
+        "id": 7,
+        "max_pp": 15
+    },
+    "Ice_Punch": {
+        "id": 8,
+        "max_pp": 15
+    },
+    "Thunder_Punch": {
+        "id": 9,
+        "max_pp": 15
+    },
+    "Scratch": {
+        "id": 10,
+        "max_pp": 35
+    },
+    "Vice_Grip": {
+        "id": 11,
+        "max_pp": 30
+    },
+    "Guillotine": {
+        "id": 12,
+        "max_pp": 5
+    },
+    "Razor_Wind": {
+        "id": 13,
+        "max_pp": 10
+    },
+    "Swords_Dance": {
+        "id": 14,
+        "max_pp": 30
+    },
+    "Cut": {
+        "id": 15,
+        "max_pp": 30
+    },
+    "Gust": {
+        "id": 16,
+        "max_pp": 35
+    },
+    "Wing_Attack": {
+        "id": 17,
+        "max_pp": 35
+    },
+    "Whirlwind": {
+        "id": 18,
+        "max_pp": 20
+    },
+    "Fly": {
+        "id": 19,
+        "max_pp": 15
+    },
+    "Bind": {
+        "id": 20,
+        "max_pp": 20
+    },
+    "Slam": {
+        "id": 21,
+        "max_pp": 20
+    },
+    "Vine_Whip": {
+        "id": 22,
+        "max_pp": 10
+    },
+    "Stomp": {
+        "id": 23,
+        "max_pp": 20
+    },
+    "Double_Kick": {
+        "id": 24,
+        "max_pp": 30
+    },
+    "Mega_Kick": {
+        "id": 25,
+        "max_pp": 5
+    },
+    "Jump_Kick": {
+        "id": 26,
+        "max_pp": 25
+    },
+    "Rolling_Kick": {
+        "id": 27,
+        "max_pp": 15
+    },
+    "Sand_Attack": {
+        "id": 28,
+        "max_pp": 15
+    },
+    "Headbutt": {
+        "id": 29,
+        "max_pp": 15
+    },
+    "Horn_Attack": {
+        "id": 30,
+        "max_pp": 25
+    },
+    "Fury_Attack": {
+        "id": 31,
+        "max_pp": 20
+    },
+    "Horn_Drill": {
+        "id": 32,
+        "max_pp": 5
+    },
+    "Tackle": {
+        "id": 33,
+        "max_pp": 35
+    },
+    "Body_Slam": {
+        "id": 34,
+        "max_pp": 15
+    },
+    "Wrap": {
+        "id": 35,
+        "max_pp": 20
+    },
+    "Take_Down": {
+        "id": 36,
+        "max_pp": 20
+    },
+    "Thrash": {
+        "id": 37,
+        "max_pp": 20
+    },
+    "Double_Edge": {
+        "id": 38,
+        "max_pp": 15
+    },
+    "Tail_Whip": {
+        "id": 39,
+        "max_pp": 30
+    },
+    "Poison_Sting": {
+        "id": 40,
+        "max_pp": 35
+    },
+    "Twineedle": {
+        "id": 41,
+        "max_pp": 20
+    },
+    "Pin_Missile": {
+        "id": 42,
+        "max_pp": 20
+    },
+    "Leer": {
+        "id": 43,
+        "max_pp": 30
+    },
+    "Bite": {
+        "id": 44,
+        "max_pp": 25
+    },
+    "Growl": {
+        "id": 45,
+        "max_pp": 40
+    },
+    "Roar": {
+        "id": 46,
+        "max_pp": 20
+    },
+    "Sing": {
+        "id": 47,
+        "max_pp": 15
+    },
+    "Supersonic": {
+        "id": 48,
+        "max_pp": 20
+    },
+    "Sonic_Boom": {
+        "id": 49,
+        "max_pp": 20
+    },
+    "Disable": {
+        "id": 50,
+        "max_pp": 20
+    },
+    "Acid": {
+        "id": 51,
+        "max_pp": 30
+    },
+    "Ember": {
+        "id": 52,
+        "max_pp": 25
+    },
+    "Flamethrower": {
+        "id": 53,
+        "max_pp": 15
+    },
+    "Mist": {
+        "id": 54,
+        "max_pp": 30
+    },
+    "Water_Gun": {
+        "id": 55,
+        "max_pp": 25
+    },
+    "Hydro_Pump": {
+        "id": 56,
+        "max_pp": 5
+    },
+    "Surf": {
+        "id": 57,
+        "max_pp": 15
+    },
+    "Ice_Beam": {
+        "id": 58,
+        "max_pp": 10
+    },
+    "Blizzard": {
+        "id": 59,
+        "max_pp": 5
+    },
+    "Psybeam": {
+        "id": 60,
+        "max_pp": 20
+    },
+    "Bubble_Beam": {
+        "id": 61,
+        "max_pp": 20
+    },
+    "Aurora_Beam": {
+        "id": 62,
+        "max_pp": 20
+    },
+    "Hyper_Beam": {
+        "id": 63,
+        "max_pp": 5
+    },
+    "Peck": {
+        "id": 64,
+        "max_pp": 35
+    },
+    "Drill_Peck": {
+        "id": 65,
+        "max_pp": 20
+    },
+    "Submission": {
+        "id": 66,
+        "max_pp": 25
+    },
+    "Low_Kick": {
+        "id": 67,
+        "max_pp": 20
+    },
+    "Counter": {
+        "id": 68,
+        "max_pp": 20
+    },
+    "Seismic_Toss": {
+        "id": 69,
+        "max_pp": 20
+    },
+    "Strength": {
+        "id": 70,
+        "max_pp": 15
+    },
+    "Absorb": {
+        "id": 71,
+        "max_pp": 20
+    },
+    "Mega_Drain": {
+        "id": 72,
+        "max_pp": 10
+    },
+    "Leech_Seed": {
+        "id": 73,
+        "max_pp": 10
+    },
+    "Growth": {
+        "id": 74,
+        "max_pp": 40
+    },
+    "Razor_Leaf": {
+        "id": 75,
+        "max_pp": 25
+    },
+    "Solar_Beam": {
+        "id": 76,
+        "max_pp": 10
+    },
+    "Poison_Powder": {
+        "id": 77,
+        "max_pp": 35
+    },
+    "Stun_Spore": {
+        "id": 78,
+        "max_pp": 30
+    },
+    "Sleep_Powder": {
+        "id": 79,
+        "max_pp": 15
+    },
+    "Petal_Dance": {
+        "id": 80,
+        "max_pp": 20
+    },
+    "String_Shot": {
+        "id": 81,
+        "max_pp": 40
+    },
+    "Dragon_Rage": {
+        "id": 82,
+        "max_pp": 10
+    },
+    "Fire_Spin": {
+        "id": 83,
+        "max_pp": 15
+    },
+    "Thunder_Shock": {
+        "id": 84,
+        "max_pp": 30
+    },
+    "Thunderbolt": {
+        "id": 85,
+        "max_pp": 15
+    },
+    "Thunder_Wave": {
+        "id": 86,
+        "max_pp": 20
+    },
+    "Thunder": {
+        "id": 87,
+        "max_pp": 10
+    },
+    "Rock_Throw": {
+        "id": 88,
+        "max_pp": 15
+    },
+    "Earthquake": {
+        "id": 89,
+        "max_pp": 10
+    },
+    "Fissure": {
+        "id": 90,
+        "max_pp": 5
+    },
+    "Dig": {
+        "id": 91,
+        "max_pp": 10
+    },
+    "Toxic": {
+        "id": 92,
+        "max_pp": 10
+    },
+    "Confusion": {
+        "id": 93,
+        "max_pp": 25
+    },
+    "Psychic": {
+        "id": 94,
+        "max_pp": 10
+    },
+    "Hypnosis": {
+        "id": 95,
+        "max_pp": 20
+    },
+    "Meditate": {
+        "id": 96,
+        "max_pp": 40
+    },
+    "Agility": {
+        "id": 97,
+        "max_pp": 30
+    },
+    "Quick_Attack": {
+        "id": 98,
+        "max_pp": 30
+    },
+    "Rage": {
+        "id": 99,
+        "max_pp": 20
+    },
+    "Teleport": {
+        "id": 100,
+        "max_pp": 20
+    },
+    "Night_Shade": {
+        "id": 101,
+        "max_pp": 15
+    },
+    "Mimic": {
+        "id": 102,
+        "max_pp": 10
+    },
+    "Screech": {
+        "id": 103,
+        "max_pp": 40
+    },
+    "Double_Team": {
+        "id": 104,
+        "max_pp": 15
+    },
+    "Recover": {
+        "id": 105,
+        "max_pp": 20
+    },
+    "Harden": {
+        "id": 106,
+        "max_pp": 30
+    },
+    "Minimize": {
+        "id": 107,
+        "max_pp": 20
+    },
+    "Smokescreen": {
+        "id": 108,
+        "max_pp": 20
+    },
+    "Confuse_Ray": {
+        "id": 109,
+        "max_pp": 10
+    },
+    "Withdraw": {
+        "id": 110,
+        "max_pp": 40
+    },
+    "Defense_Curl": {
+        "id": 111,
+        "max_pp": 40
+    },
+    "Barrier": {
+        "id": 112,
+        "max_pp": 30
+    },
+    "Light_Screen": {
+        "id": 113,
+        "max_pp": 30
+    },
+    "Haze": {
+        "id": 114,
+        "max_pp": 30
+    },
+    "Reflect": {
+        "id": 115,
+        "max_pp": 20
+    },
+    "Focus_Energy": {
+        "id": 116,
+        "max_pp": 30
+    },
+    "Bide": {
+        "id": 117,
+        "max_pp": 10
+    },
+    "Metronome": {
+        "id": 118,
+        "max_pp": 10
+    },
+    "Mirror_Move": {
+        "id": 119,
+        "max_pp": 20
+    },
+    "Self_Destruct": {
+        "id": 120,
+        "max_pp": 5
+    },
+    "Egg_Bomb": {
+        "id": 121,
+        "max_pp": 10
+    },
+    "Lick": {
+        "id": 122,
+        "max_pp": 30
+    },
+    "Smog": {
+        "id": 123,
+        "max_pp": 20
+    },
+    "Sludge": {
+        "id": 124,
+        "max_pp": 20
+    },
+    "Bone_Club": {
+        "id": 125,
+        "max_pp": 20
+    },
+    "Fire_Blast": {
+        "id": 126,
+        "max_pp": 5
+    },
+    "Waterfall": {
+        "id": 127,
+        "max_pp": 15
+    },
+    "Clamp": {
+        "id": 128,
+        "max_pp": 10
+    },
+    "Swift": {
+        "id": 129,
+        "max_pp": 20
+    },
+    "Skull_Bash": {
+        "id": 130,
+        "max_pp": 15
+    },
+    "Spike_Cannon": {
+        "id": 131,
+        "max_pp": 15
+    },
+    "Constrict": {
+        "id": 132,
+        "max_pp": 35
+    },
+    "Amnesia": {
+        "id": 133,
+        "max_pp": 20
+    },
+    "Kinesis": {
+        "id": 134,
+        "max_pp": 15
+    },
+    "Soft_Boiled": {
+        "id": 135,
+        "max_pp": 10
+    },
+    "Hi_Jump_Kick": {
+        "id": 136,
+        "max_pp": 20
+    },
+    "Glare": {
+        "id": 137,
+        "max_pp": 30
+    },
+    "Dream_Eater": {
+        "id": 138,
+        "max_pp": 15
+    },
+    "Poison_Gas": {
+        "id": 139,
+        "max_pp": 40
+    },
+    "Barrage": {
+        "id": 140,
+        "max_pp": 20
+    },
+    "Leech_Life": {
+        "id": 141,
+        "max_pp": 15
+    },
+    "Lovely_Kiss": {
+        "id": 142,
+        "max_pp": 10
+    },
+    "Sky_Attack": {
+        "id": 143,
+        "max_pp": 5
+    },
+    "Transform": {
+        "id": 144,
+        "max_pp": 10
+    },
+    "Bubble": {
+        "id": 145,
+        "max_pp": 30
+    },
+    "Dizzy_Punch": {
+        "id": 146,
+        "max_pp": 10
+    },
+    "Spore": {
+        "id": 147,
+        "max_pp": 15
+    },
+    "Flash": {
+        "id": 148,
+        "max_pp": 20
+    },
+    "Psywave": {
+        "id": 149,
+        "max_pp": 15
+    },
+    "Splash": {
+        "id": 150,
+        "max_pp": 40
+    },
+    "Acid Armor": {
+        "id": 151,
+        "max_pp": 40
+    },
+    "Crabhammer": {
+        "id": 152,
+        "max_pp": 10
+    },
+    "Explosion": {
+        "id": 153,
+        "max_pp": 5
+    },
+    "Fury Swipes": {
+        "id": 154,
+        "max_pp": 15
+    },
+    "Bonemerang": {
+        "id": 155,
+        "max_pp": 10
+    },
+    "Rest": {
+        "id": 156,
+        "max_pp": 10
+    },
+    "Rock Slide": {
+        "id": 157,
+        "max_pp": 10
+    },
+    "Hyper Fang": {
+        "id": 158,
+        "max_pp": 15
+    },
+    "Sharpen": {
+        "id": 159,
+        "max_pp": 30
+    },
+    "Conversion": {
+        "id": 160,
+        "max_pp": 30
+    },
+    "Tri Attack": {
+        "id": 161,
+        "max_pp": 10
+    },
+    "Super Fang": {
+        "id": 162,
+        "max_pp": 10
+    },
+    "Slash": {
+        "id": 163,
+        "max_pp": 20
+    },
+    "Substitute": {
+        "id": 164,
+        "max_pp": 10
+    },
+    "Struggle": {
+        "id": 165,
+        "max_pp": 10
+    },
+    "": {
+        "id": 0,
+        "max_pp": 0
+    }
+}

@@ -1,0 +1,101 @@
+# Gen 1 battle box
+
+A Raspberry Pi Pico 2 W that plugs into a Game Boy's link port and plays Pokemon link battles against you, with
+its own AI. No second Game Boy and no computer. It can also trade you a Pokemon.
+
+You walk up to the Cable Club attendant with your own cartridge, choose COLOSSEUM, sit down, and the Pico is the
+trainer on the other side. The game is not modified in any way.
+
+**Status:** it works, but it is young. It has traded and battled with one real Gen 1 cartridge, and has played
+thousands of turns against the original English Red in an emulator without getting out of step.
+
+## What you need
+
+- Raspberry Pi Pico 2 W
+- A 4-channel two-way level shifter based on BSS138 transistors, such as Adafruit 757. The Game Boy uses 5 V and
+  the Pico only survives 3.3 V, so this is not optional.
+- A Game Boy link cable to cut, or a link port breakout
+- A few wires, and a multimeter to find out which wire of the cable is which
+
+## Wiring
+
+| Link port | Signal | Shifter, 5 V side | Shifter, 3.3 V side | Pico |
+| --- | --- | --- | --- | --- |
+| 1 | 5 V from the Game Boy | HV | LV | 3V3 (pin 36) |
+| 2 | Data out of the Game Boy | B1 | A1 | GP0 |
+| 3 | Data into the Game Boy | B2 | A2 | GP1 |
+| 5 | Clock | B4 | A4 | GP2 |
+| 6 | Ground | GND | GND | GND |
+
+Pin 4 is not used.
+
+- **Never connect HV to the Pico's 3.3 V.** HV only gets the Game Boy's 5 V, and LV only gets the Pico's 3.3 V.
+- **Do not trust wire colors.** They differ between cables, and data out and data in cross over inside many of
+  them. Measure from the plug to the wire.
+- Some cables leave out the 5 V wire. Then the shifter has no power on that side and nothing works.
+- Make sure no two wires touch, not even unused ones.
+
+## Put the program on the Pico
+
+1. Install [MicroPython for the Pico 2 W](https://micropython.org/download/RPI_PICO2_W/) (tested with 1.29.0).
+2. On the computer, in this folder:
+
+       python3 -m pip install -r requirements.txt
+       python3 -m mpremote cp pico/*.py pico/engine.bin : + reset
+
+3. Check the wiring. Start this, then talk to the Cable Club attendant:
+
+       python3 pico_link.py wires
+
+## Battle
+
+Give the Pico a team once. It remembers it, even without power:
+
+    python3 battle/play.py
+
+Edit `TEAM` at the top of that file to choose the Pokemon. After that the Pico only needs power from any USB
+charger. In the game you need the Pokedex, or the attendant will not let you in. Badges and levels do not matter.
+
+If you leave `play.py` running, it shows both teams' HP every turn and saves each battle. That needs the engine
+built for your computer, see [battle/README.md](battle/README.md).
+
+The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform. Yours can have anything.
+
+## Trade
+
+    python3 -m streamlit run mon_trade_UI.py
+
+Build a Pokemon on the page that opens and send it to the Pico, then choose TRADE CENTER in the game. Trades are
+real: the Pokemon you give away is gone. Try it with one you do not mind losing. Close `play.py` first, because
+only one program can use the Pico at a time.
+
+## How it works
+
+In a link battle the two Game Boys never send each other what happens. They share a list of random numbers, swap
+one choice per turn, and each works out the rest alone. So the Pico has to calculate every turn exactly as the
+cartridge does, bugs included. If it is wrong once, the two sides see different battles.
+
+- `pico/main.py` talks to the link port with the Pico's PIO.
+- `pico/gen1_trade.py` and `pico/gen1_battle.py` are the link protocol.
+- `pico/gen1_duel.py` keeps the engine in step with the game and answers with the AI's choice.
+- `pico/engine.bin` is [pkmn/engine](https://github.com/pkmn/engine) with a small AI on top, as machine code that
+  runs from the Pico's memory. A turn takes about 23 microseconds. The AI plays the battle on 3,000 times with its
+  own dice and picks what wins most often. It does not look at the real random numbers.
+
+If the Pico does get out of step, it runs from the battle, so your game is not stuck.
+
+## Not tested yet
+
+- Blue, Yellow, Green and versions in other languages
+- Modified games that run the link port at double speed
+- Computers other than a Mac with Apple silicon
+- The plain Pico 2, without Wi-Fi. Wi-Fi is not used so far, so it may well work.
+
+## Credits and license
+
+The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is known about the link protocol owes
+a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
+The licenses of the parts inside `engine.bin` are in [licenses](licenses).
+
+This is an unofficial fan project. It is not connected to or approved by Nintendo, Game Freak, Creatures or The
+Pokemon Company, whose trademarks belong to them. It contains no game code. Please do not ask for ROMs or saves.
