@@ -1,23 +1,31 @@
-"""Give the Pico a team, then watch and save the battles it plays against your Game Boy.
+"""Give the Pico a team, then watch, save and look back at the battles it plays against your Game Boy.
 
-    python3 battle/play.py
+    python3 battle/play.py                    your own team, TEAM below
+    python3 battle/play.py brock              a trainer from the game (python3 battle/play.py list shows them all)
+    python3 battle/play.py brock --level 6    the same, with the strongest Pokemon at level 6
+    python3 battle/play.py brock --skill hard easy, normal, hard or expert
+    python3 battle/play.py random             a new random team for every battle (--size 3: with 3 Pokemon)
+    python3 battle/play.py review             look back at the last battle, or at the file you name
 
-Change TEAM below to give it other Pokemon. The Pico remembers its team and plays by itself, so this program
-is only needed to change the team and to watch. Stop it with Ctrl-C at any time, even during a battle.
+The Pico remembers its team and plays by itself, so this program is only needed to change the opponent and to
+watch. Stop it with Ctrl-C at any time, even during a battle.
 """
-import datetime, json, pathlib, sys, time
+import argparse, datetime, json, pathlib, sys, time
 
 HERE = pathlib.Path(__file__).parent
 PROJ = HERE.parent
 sys.path[:0] = [str(HERE), str(PROJ)]
 import pico_link
 import trade_builder as tb
-from battle_link import Match
+from battle_link import Engine, Match
+from opponents import SKILLS, TRAINERS, scaled
+from random_teams import random_team
+from review import MISTAKE, review
 from gen1_duel import MOVE, SWITCH, WIN, LOSE, TIE, check_team
 from gen1_trade import NAME_LEN, MONS
 
-NAME = 'PICO'                                   # who you battle, at most 10 letters
-TEAM = [                                        # up to 6: Pokemon, level, 1 to 4 moves
+NAME = 'PICO'                                   # your own opponent's name, at most 10 letters
+TEAM = [                                        # its team, up to 6: Pokemon, level, 1 to 4 moves
     ('Squirtle', 5, ['Tackle', 'Tail_Whip']),
     ('Pidgey', 5, ['Gust', 'Sand_Attack']),
 ]
@@ -68,34 +76,66 @@ def fighter(match, player):
             teams[s] | teams[s + 1] << 8, status)
 
 
+def names(match):
+    return 'You', text(match.block[:NAME_LEN])
+
+
 def show(match):
     """Both Pokemon, to check against the Game Boy: your HP is a number there, the AI's only a bar."""
-    for player, who in enumerate(('You', NAME)):
+    for player, who in enumerate(names(match)):
         name, level, hp, full, status = fighter(match, player)
         bar = hp * 48 // full if hp * 48 >= full else min(hp, 1)        # the game's own bar is 48 dots long
         print('  %-10s %-10s L%-3d %3d/%-3d [%s] %s' % (who, name, level, hp, full, ('#' * -(-bar // 2)).ljust(24, '.'), status))
 
 
-def describe(match, player, choice, before):
+def option(blocks, player, choice, raw):
+    """What a choice is called. raw: the engine's state when it was made. None if there was nothing to choose."""
     kind, n = choice & 3, choice >> 2
-    block = (match.theirs, match.block)[player]
+    side = raw[88 * player:]
     if kind == SWITCH:
-        return 'sends out ' + nickname(block, before['order'][player][n - 1] - 1)
-    if kind == MOVE:
-        return 'chooses ' + MOVE_NAMES[before['moves'][player][n - 1]] if n else 'has no choice this turn'
-    return None
+        return nickname(blocks[player], side[80 + n - 1] - 1)
+    return MOVE_NAMES[side[24 + 2 * (n - 1)]] if kind == MOVE and n else None
 
 
-def snapshot(battle):
-    raw = battle.raw()
-    return dict(order=[battle.order(0), battle.order(1)], moves=[raw[24:32:2], raw[112:120:2]])
+def describe(blocks, player, choice, raw):
+    name = option(blocks, player, choice, raw)
+    if name:
+        return ('sends out ' if choice & 3 == SWITCH else 'chooses ') + name
+    return 'has no choice this turn' if choice & 3 == MOVE else None
 
 
 def result(duel):
     if duel.ran:
-        return 'you ran' if duel.ran == 1 else NAME + ' ran'
+        return 'you ran' if duel.ran == 1 else 'the AI ran'
     # When both teams faint together, the game tells both players YOU LOSE.
     return {WIN: 'you win', LOSE: 'you lose', TIE: 'both teams fainted'}.get(duel.result, 'unfinished')
+
+
+def look_back(engine, rng, theirs, ours, swaps):
+    """Print how likely you were to win before each choice, and where another one was better."""
+    blocks = theirs, ours
+    duel, moments = review(engine, rng, theirs, ours, swaps)
+    choices = [m for m in moments if len(m.chances) > 1]
+    if not choices:
+        return
+    print('\nYour chance to win before each choice, as the AI sees it:')
+    for m in choices:
+        name = lambda c: ('send out ' if c & 3 == SWITCH else '') + (option(blocks, 0, c, m.raw) or 'nothing')
+        print('  %3d  %3.0f%% [%s] %s' % (m.number, m.before, ('#' * round(m.before / 5)).ljust(20, '.'),
+                                          'you ran' if m.chosen is None else name(m.chosen))
+              + (', but %s was better: this left you %.0f%%' % (name(m.best), m.chances[m.chosen]) if m.mistake else ''))
+    mistakes = [m for m in choices if m.mistake]
+    if duel.ran == 1:
+        print('You ran when you had a %.0f%% chance to win.' % moments[-1].before)
+    if mistakes:
+        worst = max(mistakes, key=lambda m: m.lost)
+        print('Choices that cost you %d points or more: %d of %d. The most expensive was number %d (%.0f points).'
+              % (MISTAKE, len(mistakes), len(choices), worst.number, worst.lost))
+    elif not duel.ran:
+        print('No choice cost you %d points or more. Well played!' % MISTAKE)
+    if duel.result in (WIN, LOSE):
+        luck = (100 if duel.result == WIN else 0) - moments[0].before + sum(m.lost for m in mistakes)
+        print('Luck and %s\'s choices were worth %.0f points %s you.' % (text(ours[:NAME_LEN]), abs(luck), 'for' if luck >= 0 else 'against'))
 
 
 def save(match, path):
@@ -105,8 +145,8 @@ def save(match, path):
                                     ai=match.block.hex(), swaps=match.raw_log.hex()), indent=1))
 
 
-def play(match, wait=lambda: time.sleep(0.05)):
-    """Follow battles until stopped."""
+def play(match, wait=lambda: time.sleep(0.05), ended=lambda: None):
+    """Follow battles until stopped. Calls ended() after each one."""
     number = seen = before = path = None
     done = False
     while True:
@@ -123,43 +163,127 @@ def play(match, wait=lambda: time.sleep(0.05)):
             if duel.log:
                 print('  (carrying on after %d turns)' % len(duel.log))
                 seen = len(duel.log)
-            before = snapshot(duel.battle); show(match)
+            before = duel.battle.raw(); show(match)
         save(match, path)
         if done:
             continue
         if len(duel.log) > seen:
             seen = len(duel.log)
-            for player, who in enumerate(('You', NAME)):
-                what = describe(match, player, duel.log[-1][player], before)
+            for player, who in enumerate(names(match)):
+                what = describe((match.theirs, match.block), player, duel.log[-1][player], before)
                 if what: print('  %s: %s' % (who, what))
             print('--- after choice %d' % seen); show(match)
-            before = snapshot(duel.battle)
+            before = duel.battle.raw()
         if duel.over:
             done = True
-            print('=== %s ===\nSaved as %s. Sit down again for another battle.' % (result(duel).capitalize(), path))
+            print('=== %s ===' % result(duel).capitalize())
+            ended()
+            look_back(match.engine, match.rng, match.theirs, match.block, match.raw_log)
+            print('Saved as %s.\nSit down again for another battle.' % path)
 
 
-def main():
-    block = build_team()
-    check_team(block)
+def review_file(path):
+    """Look back at a saved battle. path: None for the last one."""
+    files = sorted(LOGS.glob('*.json'))
+    if not path and not files:
+        sys.exit('No battle is saved yet.')
+    path = pathlib.Path(path or files[-1])
+    try:
+        saved = json.loads(path.read_text())
+        rng, theirs, ours, swaps = (bytes.fromhex(saved[k]) for k in ('random', 'player', 'ai', 'swaps'))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        sys.exit('%s is not a saved battle: %s' % (path, e))
+    print('%s, against %s: %s' % (path.stem, text(ours[:NAME_LEN]), saved['result']))
+    look_back(Engine(), rng, theirs, ours, swaps)
+
+
+def list_trainers():
+    for name, (skill, team) in TRAINERS.items():
+        print('%-11s %-7s %s' % (name, skill, ', '.join('%s %d' % mon[:2] for mon in team)))
+    print('%-11s %-7s a new team for every battle' % ('random', 'expert'))
+
+
+def opponent(args):
+    """(name, function that makes the team for the next battle, skill) from the command line."""
+    skill, team = TRAINERS.get(args.opponent, ('expert', TEAM))
+
+    def next_team():
+        mons = random_team(args.size or 6) if args.opponent == 'random' else team
+        return scaled(mons, args.level) if args.level else mons
+    return (args.opponent or NAME).upper(), next_team, args.skill or skill
+
+
+def load(ask, name, team, skill, wait=lambda: time.sleep(0.05)):
+    """Give the Pico its next opponent. Returns False if it is in a battle with another one."""
+    block = build_team(team, name)
+    for _ in range(20):                         # right after a battle the Pico may need a moment
+        try:
+            ask('TEAM ' + block.hex())
+            break
+        except ValueError as e:
+            problem = e
+            wait()
+    else:
+        print('Kept the old opponent: %s.' % problem)
+        return False
+    ask('THINK %d' % SKILLS[skill])
+    # What is in a random team is a surprise
+    print('%s is ready (%s) with %s' % (name, skill, '%d Pokemon' % len(team) if name == 'RANDOM' else
+                                        ', '.join('%s (level %d)' % mon[:2] for mon in team)))
+    return True
+
+
+def watch(name, next_team, skill):
+    check_team(build_team(next_team(), name))
     while True:
         try:
             with pico_link.Pico() as pico:
+                loaded = None
+
+                def change():                   # also after every battle, before the player sits down again
+                    nonlocal loaded
+                    team = next_team()
+                    if team != loaded and load(pico.ask, name, team, skill):
+                        loaded = team
                 try:
-                    pico.ask('TEAM ' + block.hex())
-                    print('The Pico is ready with', ', '.join('%s (level %d)' % (t[0], t[1]) for t in TEAM))
-                except ValueError as e:         # a battle with another team is going on
-                    print('Kept the old team: %s. Start this again after the battle to change it.' % e)
+                    change()
+                except ValueError as e:
+                    if str(e) == 'unknown command':
+                        sys.exit('The Pico has an older version of the program. Copy the new one to it, see README.md.')
+                    raise
+                if loaded is None:
+                    print('It changes when this battle is over.')
                 print('Talk to the Cable Club attendant, choose COLOSSEUM, and sit down at the table.')
                 match = Match(pico.ask)
                 while True:
                     try:
-                        play(match)
+                        play(match, ended=change)
                     except ValueError as e:     # nothing to show for this battle. The Pico plays on
                         print('Cannot follow this battle: %s' % e)
         except ConnectionError as e:
             print('Problem: %s. Trying again...' % e)
             time.sleep(3)
+
+
+def main():
+    p = argparse.ArgumentParser(description='Choose who the Pico plays as, and watch its battles.')
+    p.add_argument('opponent', nargs='?', type=str.lower, choices=[*TRAINERS, 'random', 'list', 'review'], metavar='opponent',
+                   help='a trainer, or: random, list, review. Nothing for your own team')
+    p.add_argument('file', nargs='?', help='for review: a saved battle')
+    p.add_argument('--level', type=int, metavar='2-100', help='for its strongest Pokemon')
+    p.add_argument('--size', type=int, metavar='1-6', help='how many Pokemon a random team has')
+    p.add_argument('--skill', choices=SKILLS)
+    args = p.parse_args()
+    if args.level is not None and not 2 <= args.level <= 100:
+        p.error('the level goes from 2 to 100')
+    if args.size is not None and not (args.opponent == 'random' and 1 <= args.size <= 6):
+        p.error('--size goes from 1 to 6, and only with random')
+    if args.opponent == 'list':
+        list_trainers()
+    elif args.opponent == 'review':
+        review_file(args.file)
+    else:
+        watch(*opponent(args))
 
 
 if __name__ == '__main__':

@@ -12,14 +12,14 @@ from gen1_battle import Battle
 from gen1_duel import Opponent
 from mac_engine import Engine
 
-main.SAVED = main.TEAM = os.devnull                  # the tests save nothing
+main.SAVED = main.TEAM = main.THINK = os.devnull                  # the tests save nothing
 
 
-def usb(partner):
+def usb(partner, box=None):
     """What pico_link.ask() does, without the cable: send a line, return the answer or raise."""
     def ask(line):
         try:
-            answer = main.command(line, None, partner)
+            answer = main.command(line, None, partner, box)
         except Exception as e:
             answer = 'ERR %s' % e
         if answer.startswith('ERR'):

@@ -198,13 +198,14 @@ class Duel:
 class Opponent:
     """Plays the battles that come in through `trade`, a gen1_battle.Battle, with the team loaded there.
 
-    The AI plays the battle on from where it is, thousands of times with its own dice, and picks what wins most
-    often. It starts as soon as it knows the last turn, so it is often done before the player has chosen.
+    The AI plays the battle on from where it is, `think` times with its own dice, and picks what wins most often.
+    Fewer times make a weaker opponent. It starts as soon as it knows the last turn, so it is often done before
+    the player has chosen.
     """
 
     def __init__(self, trade, engine, think=3000):
         self.trade, self.engine, self.think = trade, engine, think
-        self.search = bytearray(engine.call(0) & 0xFFFF)
+        self.search = bytearray(engine.call(0))         # 134 KB, so get it while memory is still in one piece
         self.number = 0                         # which battle this is, and how many swaps the engine has seen
         self.duel = None
         self.swaps = 0
@@ -261,7 +262,7 @@ class Opponent:
     def start(self, legal):
         """Begin to think about the next choice."""
         b = self.duel.battle
-        self.engine.call(3, self.search, b.state, b.teams, self.duel.kind0, bytearray(legal), len(legal), getrandbits(30))
+        self.engine.call(3, self.search, b.state, b.teams, self.duel.kind0 | self.duel.kind1 << 2 | 1 << 4, bytearray(legal), len(legal), getrandbits(30))
         self.left = self.think
 
     def go_on(self):

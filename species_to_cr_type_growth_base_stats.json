@@ -363,7 +363,7 @@
             "Special": 55
         }
     ],
-    "Nidoran_F": [
+    "Nidoran♀": [
         235,
         "Poison",
         "Poison",
@@ -402,7 +402,7 @@
             "Special": 75
         }
     ],
-    "Nidoran_M": [
+    "Nidoran♂": [
         235,
         "Poison",
         "Poison",
@@ -1065,7 +1065,7 @@
             "Special": 120
         }
     ],
-    "Farfetchd": [
+    "Farfetch’d": [
         45,
         "Normal",
         "Flying",
@@ -1572,7 +1572,7 @@
             "Special": 100
         }
     ],
-    "Mr_Mime": [
+    "Mr. Mime": [
         45,
         "Psychic",
         "Psychic",

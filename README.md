@@ -49,15 +49,30 @@ Pin 4 is not used.
 
 ## Battle
 
-Give the Pico a team once. It remembers it, even without power:
+Choose who the Pico plays as. It remembers that, even without power:
 
-    python3 battle/play.py
+    python3 battle/play.py list                 # 16 trainers from the game, from your rival to the Champion
+    python3 battle/play.py brock                # battle Brock, with his team from the game
+    python3 battle/play.py brock --level 6      # the same team, but its strongest Pokemon is level 6
+    python3 battle/play.py brock --skill expert # easy, normal, hard or expert
+    python3 battle/play.py random               # a new random team for every battle, a surprise until you see it
+    python3 battle/play.py random --size 3 --level 5 --skill easy
+    python3 battle/play.py                      # your own team, TEAM at the top of that file
 
-Edit `TEAM` at the top of that file to choose the Pokemon. After that the Pico only needs power from any USB
-charger. In the game you need the Pokedex, or the attendant will not let you in. Badges and levels do not matter.
+After that the Pico only needs power from any USB charger. In the game you need the Pokedex, or the attendant
+will not let you in. Badges and levels do not matter.
+
+## Look back at a battle
 
 If you leave `play.py` running, it shows both teams' HP every turn and saves each battle. That needs the engine
-built for your computer, see [battle/README.md](battle/README.md).
+built for your computer, see [battle/README.md](battle/README.md). When the battle is over, it shows how likely
+you were to win before each choice, and where another choice was better:
+
+      7   63% [#############.......] GROWL, but SCRATCH was better: this left you 41%
+
+`python3 battle/play.py review` shows the last battle again. The percentages are what the AI thinks would happen
+if both sides play on as well as it does. In 2,000 test battles between two AIs they were right within a few
+points: when it said 70%, that side won 68%.
 
 The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform. Yours can have anything.
 
@@ -79,8 +94,9 @@ cartridge does, bugs included. If it is wrong once, the two sides see different 
 - `pico/gen1_trade.py` and `pico/gen1_battle.py` are the link protocol.
 - `pico/gen1_duel.py` keeps the engine in step with the game and answers with the AI's choice.
 - `pico/engine.bin` is [pkmn/engine](https://github.com/pkmn/engine) with a small AI on top, as machine code that
-  runs from the Pico's memory. A turn takes about 23 microseconds. The AI plays the battle on 3,000 times with its
-  own dice and picks what wins most often. It does not look at the real random numbers.
+  runs from the Pico's memory. A turn takes about 23 microseconds. The AI plays the battle on up to 3,000 times
+  with its own dice and picks what wins most often (Monte Carlo tree search). It does not look at the real random
+  numbers. It does know your whole team, because the game sends it before the battle.
 
 If the Pico does get out of step, it runs from the battle, so your game is not stuck.
 
@@ -91,11 +107,19 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 - Computers other than a Mac with Apple silicon
 - The plain Pico 2, without Wi-Fi. Wi-Fi is not used so far, so it may well work.
 
+## Similar projects
+
+- [Pokemon Crystal Battle Trainer](https://github.com/cycalo/Flipper-Zero-Game-Boy-Pokemon-Battle) lets a Flipper
+  Zero battle Gen 2 games.
+- [Flipper Zero Game Boy Pokemon Trading](https://github.com/kbembedded/Flipper-Zero-Game-Boy-Pokemon-Trading)
+  trades with Gen 1 and 2 games.
+
 ## Credits and license
 
 The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is known about the link protocol owes
 a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
-The licenses of the parts inside `engine.bin` are in [licenses](licenses).
+The random teams use the Gen 1 sets and rules of [Pokemon Showdown](https://github.com/smogon/pokemon-showdown)
+(MIT license). Its license and those of the parts inside `engine.bin` are in [licenses](licenses).
 
 This is an unofficial fan project. It is not connected to or approved by Nintendo, Game Freak, Creatures or The
 Pokemon Company, whose trademarks belong to them. It contains no game code. Please do not ask for ROMs or saves.

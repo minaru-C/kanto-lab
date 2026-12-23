@@ -60,9 +60,9 @@ def get_mon_nickname (species, gen1_char_to_byte):
     
     mon_charbyte = []
     mon_nickname=bytearray(11)
-    for character in species:
+    for character in species.replace(". ", "."): #the game writes MR.MIME without a space
         mon_charbyte += [gen1_char_to_byte[character.upper()]] 
-    mon_nickname[0:11] = mon_charbyte + ((11 - len(species)) * [0x50])
+    mon_nickname[0:11] = mon_charbyte + ((11 - len(mon_charbyte)) * [0x50])
 
     return mon_nickname
 

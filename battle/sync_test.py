@@ -139,7 +139,7 @@ class Game:
         self.player = player or self.some
         self.pico = Battle()                    # the code that runs on the Pico
         self.box = Box(self.pico, pick or self.some)
-        self.usb = usb(self.pico)
+        self.usb = usb(self.pico, self.box)
         self.usb('TEAM ' + (b'\x80' + b'\x50' * 10 + party_block(ours, 'AI')).hex())
         self.red, self.ours = red, ours
         self.s = Sim(save_with(red), self.pico, latency_us=60)

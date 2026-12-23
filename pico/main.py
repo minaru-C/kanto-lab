@@ -23,6 +23,7 @@ from gen1_duel import Opponent, check_team
 SI, SO, CLK = 0, 1, 2
 SAVED = "pokemon.bin"                   # last Pokemon loaded, so the Pico also works without the Mac
 TEAM = "team.bin"                       # the same for the team it battles with
+THINK = "think.txt"                     # and for how much the AI thinks
 PULL = rp2.asm_pio_encode("pull(noblock)", 0)
 GPIO_IN = 0xD0000004                    # register holding the level of every pin
 PATIENCE = 60000                        # ms the player waits for our choice before we run from the battle
@@ -73,6 +74,7 @@ class Link:
         sm.exec("mov(x, osr)")
         sm.put(reply, 24)
         sm.active(1)
+        self.last = None                # the last byte the Game Boy sent
 
     def stop(self):
         self.sm.active(0)
@@ -81,7 +83,8 @@ class Link:
     def answer(self, trade):
         """Receive one byte and queue the reply. The Game Boy allows about 340 us for this."""
         sm = self.sm
-        reply = trade.on_byte(sm.get())
+        self.last = b = sm.get()
+        reply = trade.on_byte(b)
         if not trade.busy:
             while sm.tx_fifo():         # an earlier reply came too late to be sent: drop it
                 sm.exec(PULL)
@@ -128,7 +131,7 @@ def saved(name):
         return None
 
 
-def command(line, link, trade):
+def command(line, link, trade, opponent):
     """Run one command from the Mac and return the answer."""
     word, _, arg = line.partition(" ")
     if word == "LOAD":                  # trainer name + trade block, as hex
@@ -147,6 +150,15 @@ def command(line, link, trade):
             with open(TEAM, "wb") as f:
                 f.write(block)
         return "OK team loaded"
+    if word == "THINK":                 # how many times the AI plays the battle out before each choice
+        n = int(arg)
+        if not 1 <= n <= 10000:
+            raise ValueError("think from 1 to 10000 battles ahead")
+        opponent.think = n
+        if saved(THINK) != arg.encode():
+            with open(THINK, "wb") as f:
+                f.write(arg.encode())
+        return "OK thinking %d battles ahead" % n
     if word == "GAME":                  # battle number, is it still going, every swap so far
         return "OK %d %d %s" % (trade.battles, trade.state == BATTLE, bytes(trade.log).hex())
     if word == "PARTIES":               # what the Game Boy sent before the battle
@@ -170,7 +182,7 @@ def main():
             except ValueError as e:
                 print("ERR", name, e)
     from pico_engine import Engine
-    opponent = Opponent(trade, Engine("engine.bin"))
+    opponent = Opponent(trade, Engine("engine.bin"), int(saved(THINK) or 3000))
     link = Link(SI, SO, CLK)
     link.start(trade.first)
 
@@ -193,8 +205,8 @@ def main():
             continue
         # Now the Game Boy sends a byte 60 times a second at most, so there is time to think.
         opponent.work()
-        if quiet < 3:
-            continue
+        if quiet < 3 or quiet < 100 and link.last == 0:
+            continue                    # after a few zeros a data block can start, without any other sign
 
         # Between bytes there is time for the Mac.
         if not trade.waiting:
@@ -207,11 +219,11 @@ def main():
                 line.append(char[0])
             elif line:
                 try:
-                    print(command(line.decode(), link, trade))
+                    print(command(line.decode(), link, trade, opponent))
                 except Exception as e:
                     print("ERR", e)
                 line = bytearray()
-                gc.collect()            # under 1 ms. While the game waits, the link is never quiet for long
+                gc.collect()            # 7 ms. While the game waits, the link is never quiet for long
         if quiet > 200:
             gc.collect()
             last = time.ticks_ms()
