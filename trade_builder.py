@@ -35,14 +35,21 @@ def get_EXP (growth_rate, level):
         return 0
      return EXP
 
+#stat experience counts through its square root, which the game rounds up
+def get_EV_bonus (EV):
+    root = math.isqrt(EV)
+    if root * root < EV:
+        root += 1
+    return min(root, 255) // 4
+
 def get_HP (mon_block,base, DV, EV, level):   
-    HP_stat = (((base + DV) * 2 + int((EV ** 0.5) / 4)) * level) // 100 + level + 10
+    HP_stat = (((base + DV) * 2 + get_EV_bonus(EV)) * level) // 100 + level + 10
     write_16bit(mon_block, HP_stat,1)
     write_16bit(mon_block,HP_stat,34)
     return HP_stat
 
 def get_stat (mon_block,base, DV, EV, level, n):
-    STAT = (((base + DV) * 2 + int((EV ** 0.5) / 4)) * level) // 100 + 5
+    STAT = (((base + DV) * 2 + get_EV_bonus(EV)) * level) // 100 + 5
     write_16bit(mon_block, STAT, n)
     return STAT
 

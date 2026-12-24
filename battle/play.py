@@ -2,8 +2,9 @@
 
     python3 battle/play.py                    your own team, TEAM below
     python3 battle/play.py brock              a trainer from the game (python3 battle/play.py list shows them all)
-    python3 battle/play.py brock --level 6    the same, with the strongest Pokemon at level 6
+    python3 battle/play.py brock --level 10   the same, with the strongest Pokemon at level 10
     python3 battle/play.py brock --skill hard easy, normal, hard or expert
+    python3 battle/play.py brock --stats max  better Pokemon: trainer, wild, trained or max
     python3 battle/play.py random             a new random team for every battle (--size 3: with 3 Pokemon)
     python3 battle/play.py review             look back at the last battle, or at the file you name
 
@@ -17,11 +18,12 @@ PROJ = HERE.parent
 sys.path[:0] = [str(HERE), str(PROJ)]
 import pico_link
 import trade_builder as tb
-from battle_link import Engine, Match
-from opponents import SKILLS, TRAINERS, scaled
+from battle_link import Engine, Match           # this one also finds the folder with the Pico's code
+import legal
+from opponents import SKILLS, STATS, TRAINERS, lowest_level, quality, scaled
 from random_teams import random_team
 from review import MISTAKE, review
-from gen1_duel import MOVE, SWITCH, WIN, LOSE, TIE, check_team
+from gen1_duel import MOVE, SWITCH, WIN, LOSE, TIE, check_team, party_of
 from gen1_trade import NAME_LEN, MONS
 
 NAME = 'PICO'                                   # your own opponent's name, at most 10 letters
@@ -35,10 +37,11 @@ table = lambda name: json.load(open(PROJ / name, encoding='utf-8'))
 MOVES, BYTES = table('moves_with_pp.json'), {c: int(b) for b, c in table('char_byte.json').items()}
 MOVE_NAMES = {m['id']: name.replace('_', ' ').upper() for name, m in MOVES.items()}
 LETTERS = {b: c for c, b in BYTES.items()}
+BY_NUMBER = {i: name for name, i in table('species.json').items()}
 
 
-def build_team(team=TEAM, name=NAME):
-    """11-byte trainer name + 404-byte party block."""
+def build_team(team=TEAM, name=NAME, stats='trainer'):
+    """11-byte trainer name + 404-byte party block. A ValueError if one of the Pokemon is impossible."""
     base, ids, types = table('species_to_cr_type_growth_base_stats.json'), table('species.json'), table('type.json')
     typed = {s: [rate, types[a], types[b], growth, stats] for s, (rate, a, b, growth, stats) in base.items()}
     if not 1 <= len(team) <= 6:
@@ -46,8 +49,12 @@ def build_team(team=TEAM, name=NAME):
     trainer = bytes(tb.get_TRAINER_name(name, BYTES))
     species, mons, nicks = b'', b'', b''
     for who, level, moves in team:
+        wrong = legal.problem(who, level, moves)
+        if wrong:
+            raise ValueError(wrong)
         moves = (moves + [''] * 4)[:4]
-        mons += bytes(tb.generate_mon_block(base, ids, typed, MOVES, who, *moves, 1, *[0] * 5, *[8] * 4, level))
+        stat_exp, dvs = quality(stats, who, level, typed[who][3])
+        mons += bytes(tb.generate_mon_block(base, ids, typed, MOVES, who, *moves, 1, *stat_exp, *dvs, level))
         species += bytes([ids[who]])
         nicks += bytes(tb.get_mon_nickname(who, BYTES))
     n = len(team)
@@ -62,6 +69,13 @@ def text(raw):
 def nickname(block, i):
     start = MONS + 6 * 44 + 6 * NAME_LEN + i * NAME_LEN
     return text(block[start:start + NAME_LEN])
+
+
+def impossible(block):
+    """What Gen 1 games alone cannot give in this party."""
+    known = {m['id']: name for name, m in MOVES.items()}
+    for mon in party_of(block):
+        yield legal.problem(BY_NUMBER.get(mon[0], 'MissingNo.'), mon[33], [known.get(m, '?') for m in mon[8:12] if m])
 
 
 def fighter(match, player):
@@ -160,6 +174,8 @@ def play(match, wait=lambda: time.sleep(0.05), ended=lambda: None):
             number, seen, done = match.number, 0, False
             path = LOGS / datetime.datetime.now().strftime('%Y-%m-%d_%H.%M.%S.json')
             print('\n=== Battle against %s ===' % text(match.theirs[:NAME_LEN]))
+            for wrong in filter(None, impossible(match.theirs)):
+                print('  Your team is not possible with Gen 1 games alone: %s.' % wrong.replace('_', ' '))
             if duel.log:
                 print('  (carrying on after %d turns)' % len(duel.log))
                 seen = len(duel.log)
@@ -201,6 +217,9 @@ def list_trainers():
     for name, (skill, team) in TRAINERS.items():
         print('%-11s %-7s %s' % (name, skill, ', '.join('%s %d' % mon[:2] for mon in team)))
     print('%-11s %-7s a new team for every battle' % ('random', 'expert'))
+    print('\n--stats says how good the Pokemon are:')
+    for name, what in STATS.items():
+        print('  %-9s %s' % (name, what))
 
 
 def opponent(args):
@@ -208,14 +227,17 @@ def opponent(args):
     skill, team = TRAINERS.get(args.opponent, ('expert', TEAM))
 
     def next_team():
-        mons = random_team(args.size or 6) if args.opponent == 'random' else team
-        return scaled(mons, args.level) if args.level else mons
+        if args.opponent == 'random':
+            return random_team(args.size or 6, args.level)
+        if args.level and args.level < lowest_level(team):
+            raise ValueError('the lowest level for this team is %d' % lowest_level(team))
+        return scaled(team, args.level) if args.level else team
     return (args.opponent or NAME).upper(), next_team, args.skill or skill
 
 
-def load(ask, name, team, skill, wait=lambda: time.sleep(0.05)):
+def load(ask, name, team, skill, wait=lambda: time.sleep(0.05), stats='trainer'):
     """Give the Pico its next opponent. Returns False if it is in a battle with another one."""
-    block = build_team(team, name)
+    block = build_team(team, name, stats)
     for _ in range(20):                         # right after a battle the Pico may need a moment
         try:
             ask('TEAM ' + block.hex())
@@ -228,13 +250,16 @@ def load(ask, name, team, skill, wait=lambda: time.sleep(0.05)):
         return False
     ask('THINK %d' % SKILLS[skill])
     # What is in a random team is a surprise
-    print('%s is ready (%s) with %s' % (name, skill, '%d Pokemon' % len(team) if name == 'RANDOM' else
+    print('%s is ready (%s, %s stats) with %s' % (name, skill, stats, '%d Pokemon' % len(team) if name == 'RANDOM' else
                                         ', '.join('%s (level %d)' % mon[:2] for mon in team)))
     return True
 
 
-def watch(name, next_team, skill):
-    check_team(build_team(next_team(), name))
+def watch(name, next_team, skill, stats):
+    try:
+        check_team(build_team(next_team(), name, stats))
+    except ValueError as e:
+        sys.exit('The Pico cannot have this team: %s.' % e)
     while True:
         try:
             with pico_link.Pico() as pico:
@@ -243,7 +268,7 @@ def watch(name, next_team, skill):
                 def change():                   # also after every battle, before the player sits down again
                     nonlocal loaded
                     team = next_team()
-                    if team != loaded and load(pico.ask, name, team, skill):
+                    if team != loaded and load(pico.ask, name, team, skill, stats=stats):
                         loaded = team
                 try:
                     change()
@@ -273,6 +298,7 @@ def main():
     p.add_argument('--level', type=int, metavar='2-100', help='for its strongest Pokemon')
     p.add_argument('--size', type=int, metavar='1-6', help='how many Pokemon a random team has')
     p.add_argument('--skill', choices=SKILLS)
+    p.add_argument('--stats', choices=STATS, default='trainer', help='how good its Pokemon are, see: list')
     args = p.parse_args()
     if args.level is not None and not 2 <= args.level <= 100:
         p.error('the level goes from 2 to 100')
@@ -283,7 +309,7 @@ def main():
     elif args.opponent == 'review':
         review_file(args.file)
     else:
-        watch(*opponent(args))
+        watch(*opponent(args), args.stats)
 
 
 if __name__ == '__main__':

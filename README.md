@@ -53,11 +53,30 @@ Choose who the Pico plays as. It remembers that, even without power:
 
     python3 battle/play.py list                 # 16 trainers from the game, from your rival to the Champion
     python3 battle/play.py brock                # battle Brock, with his team from the game
-    python3 battle/play.py brock --level 6      # the same team, but its strongest Pokemon is level 6
+    python3 battle/play.py misty --level 10     # her team, but its strongest Pokemon is level 10
     python3 battle/play.py brock --skill expert # easy, normal, hard or expert
+    python3 battle/play.py brock --stats max    # better Pokemon, see below
     python3 battle/play.py random               # a new random team for every battle, a surprise until you see it
     python3 battle/play.py random --size 3 --level 5 --skill easy
     python3 battle/play.py                      # your own team, TEAM at the top of that file
+
+The Pico only gets Pokemon that you could have yourself in the English Red, Blue and Yellow. Every Pokemon has a
+level at which it can exist, and moves it can know by then from its level, TMs and HMs, together. So Brock's team
+cannot go below level 7, and at level 10 it is only a Geodude, because no Onix is that weak. Some that look wrong are
+right: someone in Cinnabar trades you an Electrode for a Raichu, at the level of your Raichu. If your own team has
+something these games cannot give, `play.py` says so, but you can battle with it.
+
+`--stats` changes how good the Pokemon themselves are:
+
+| `--stats` | DVs | Stat experience ("EVs") |
+| --- | --- | --- |
+| `trainer` (normal) | average, like the trainers in the game | none |
+| `wild` | random | none |
+| `trained` | random | ten of every vitamin |
+| `max` | all 15 | the most a Pokemon of that level can have |
+
+It matters a lot. With the same three random Pokemon on both sides, `trained` won about 9 of 10 test battles against
+`trainer`, and `max` about 19 of 20.
 
 After that the Pico only needs power from any USB charger. In the game you need the Pokedex, or the attendant
 will not let you in. Badges and levels do not matter.
@@ -119,7 +138,8 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is known about the link protocol owes
 a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
 The random teams use the Gen 1 sets and rules of [Pokemon Showdown](https://github.com/smogon/pokemon-showdown)
-(MIT license). Its license and those of the parts inside `engine.bin` are in [licenses](licenses).
+(MIT license), and what each Pokemon can learn and where it is found comes from [PokeAPI](https://github.com/PokeAPI/pokeapi)
+(BSD license). Their licenses and those of the parts inside `engine.bin` are in [licenses](licenses).
 
 This is an unofficial fan project. It is not connected to or approved by Nintendo, Game Freak, Creatures or The
 Pokemon Company, whose trademarks belong to them. It contains no game code. Please do not ask for ROMs or saves.

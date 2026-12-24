@@ -1,11 +1,28 @@
 """Trainers from Pokemon Red to battle against, from the easiest to the hardest.
 
 Each one has the team from the game. A trainer is harder because of the Pokemon, and because the AI thinks more.
-Moves our side cannot have (see README.md) are replaced: Hitmonchan's Counter and Pidgeot's Mirror Move.
+Moves our side cannot have (see README.md) are replaced: Hitmonchan's Counter and Pidgeot's Mirror Move. So are three
+moves with which the game itself cheats: Razor Leaf and Petal Dance of Erika's team, which they learn at level 33, and
+the Barrier of Lance's Dragonite, which it never learns.
 """
+import random
+
+import legal
+import trade_builder as tb
+
 # How many times the AI plays the battle to the end before it chooses. Against expert, with both sides using the
 # same teams, easy won 10%, normal 25% and hard 41% of 600 test battles each.
 SKILLS = {'easy': 10, 'normal': 40, 'hard': 300, 'expert': 3000}
+
+# How good the Pokemon themselves are: their DVs (0 to 15, fixed when a Pokemon is caught) and stat experience (from
+# vitamins and battles).
+STATS = {
+    'trainer': 'like the trainers in the game: average DVs, no stat experience',
+    'wild': 'as if just caught: random DVs, no stat experience',
+    'trained': 'random DVs, and ten of every vitamin',
+    'max': 'perfect DVs, and the most stat experience a Pokemon of that level can have',
+}
+VITAMINS = 25600                                # stat experience from ten, after which they stop working
 
 TRAINERS = {                                    # name: (skill, team)
     'rival': ('easy', [
@@ -28,9 +45,9 @@ TRAINERS = {                                    # name: (skill, team)
         ('Pikachu', 18, ['Thunder_Shock', 'Growl', 'Thunder_Wave', 'Quick_Attack']),
         ('Raichu', 24, ['Thunder_Shock', 'Growl', 'Thunderbolt'])]),
     'erika': ('hard', [
-        ('Victreebel', 29, ['Razor_Leaf', 'Wrap', 'Poison_Powder', 'Sleep_Powder']),
+        ('Victreebel', 29, ['Mega_Drain', 'Wrap', 'Poison_Powder', 'Sleep_Powder']),
         ('Tangela', 24, ['Constrict', 'Bind']),
-        ('Vileplume', 29, ['Petal_Dance', 'Poison_Powder', 'Mega_Drain', 'Sleep_Powder'])]),
+        ('Vileplume', 29, ['Acid', 'Poison_Powder', 'Mega_Drain', 'Sleep_Powder'])]),
     'koga': ('hard', [
         ('Koffing', 37, ['Tackle', 'Smog', 'Sludge', 'Smokescreen']),
         ('Muk', 39, ['Disable', 'Poison_Gas', 'Minimize', 'Sludge']),
@@ -75,7 +92,7 @@ TRAINERS = {                                    # name: (skill, team)
         ('Dragonair', 56, ['Agility', 'Slam', 'Dragon_Rage', 'Hyper_Beam']),
         ('Dragonair', 56, ['Agility', 'Slam', 'Dragon_Rage', 'Hyper_Beam']),
         ('Aerodactyl', 60, ['Supersonic', 'Bite', 'Take_Down', 'Hyper_Beam']),
-        ('Dragonite', 62, ['Agility', 'Slam', 'Barrier', 'Hyper_Beam'])]),
+        ('Dragonite', 62, ['Agility', 'Slam', 'Dragon_Rage', 'Hyper_Beam'])]),
     'champion': ('expert', [
         ('Pidgeot', 61, ['Whirlwind', 'Wing_Attack', 'Sky_Attack', 'Agility']),
         ('Alakazam', 59, ['Psybeam', 'Recover', 'Psychic', 'Reflect']),
@@ -87,6 +104,46 @@ TRAINERS = {                                    # name: (skill, team)
 
 
 def scaled(team, level):
-    """The same team with its strongest Pokemon at this level and the others in proportion."""
-    top = max(mon[1] for mon in team)
-    return [(name, max(2, round(own * level / top)), moves) for name, own, moves in team]
+    """The same team with its strongest Pokemon at this level and the others in proportion.
+
+    All of it stays possible: a Pokemon that cannot have such a low level is what it evolved from, and moves it cannot
+    know yet become the last ones it learned. A Pokemon that does not exist at this level or below is left out.
+    """
+    team = [mon for mon in team if min(map(legal.lowest, legal.family(mon[0]))) <= level]
+    if not team:
+        raise ValueError('none of these Pokemon can have such a low level')
+    top, result = max(own for _, own, _ in team), []
+    for name, own, moves in team:
+        now = max(2, round(own * level / top))
+        young = [stage for stage in legal.family(name) if legal.lowest(stage) <= now]
+        if young:
+            name = young[-1]
+        else:                                       # the weakest it can be, if the level allows that
+            name = min(legal.family(name), key=legal.lowest)
+            now = legal.lowest(name)
+        result.append((name, now, legal.fit(name, now, moves)))
+    return result
+
+
+def lowest_level(team):
+    """The lowest level this team can be scaled to."""
+    return min(legal.lowest(stage) for name, _, _ in team for stage in legal.family(name))
+
+
+def most_stat_exp(name, level, growth):
+    """The most stat experience it can have in every stat: vitamins, and battles since it was caught.
+
+    Weak wild Pokemon, such as a level 2 Pidgey, give more than 2 points in every stat for each point of experience.
+    This counts 1. At level 100 the experience stops but the training does not.
+    """
+    battles = tb.get_EXP(growth, level + 1) - 1 - tb.get_EXP(growth, legal.lowest(name)) if level < 100 else 65535
+    return min(65535, VITAMINS + battles)
+
+
+def quality(stats, name, level, growth, r=random):
+    """([stat experience for HP, attack, defense, speed, special], [DVs for attack, defense, speed, special])"""
+    if stats == 'max':
+        return [most_stat_exp(name, level, growth)] * 5, [15] * 4
+    if stats == 'trainer':
+        return [0] * 5, [9, 8, 8, 8]
+    return [VITAMINS if stats == 'trained' else 0] * 5, [r.randint(0, 15) for _ in range(4)]

@@ -14,7 +14,9 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `../pico/engine.bin` | The engine and the AI as machine code for the Pico, made from `native/box.zig` |
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
 | `play.py` | Sets the Pico's opponent, shows and saves the battles, looks back at them |
-| `opponents.py` | The trainers and the skill levels |
+| `opponents.py` | The trainers, the skill levels, and how good the Pokemon are (`--stats`) |
+| `legal.py` | What each Pokemon can know at which level, and the lowest level it can have |
+| `legal_data.json` | Its data for Red, Blue and Yellow, made by `make_legal_data.py` from PokeAPI's tables |
 | `random_teams.py` | Makes random teams the way Pokemon Showdown does for its Gen 1 Random Battles |
 | `random_sets.json` | Its moves and levels for 146 Pokemon, unchanged from Pokemon Showdown (MIT license) at c211813 |
 | `review.py` | Works out the chance to win before each choice of a saved battle |
@@ -37,8 +39,21 @@ Things that were measured, each in hundreds of battles between random level 100 
 - 1,000 battles are nearly as good as 3,000, and 20 times more than 3,000 would add only a few percent.
 - A team 10% higher in level is worth more than any of that.
 
+## Which teams are possible
+
+`legal.py` replays every life a Pokemon can have, level by level: where it was caught and with which moves, what it
+learned at each stage, and when it evolved. A set of moves is possible if one of those lives ends with all of them. So
+it also finds moves that do not go together, like Tackle and Growl on Eevee: one is from Red and one from Yellow.
+`build_team()` refuses anything else.
+
+Events and Pokemon Stadium outside Japan count. Moves that need a trip to Gen 2 games do not. The data for Red is the
+same as on the cartridge, which `legal_test.py` checks, and the levels and moves for Yellow are the same as in the
+[pret](https://github.com/pret/pokeyellow) disassembly. `max` gives 25,600 stat experience from vitamins and one point
+for each point of experience since the lowest level the Pokemon can be caught at. Real battles give more than that.
+
 ## Tests
 
+    python3 legal_test.py                    # are our teams possible? This one needs no ROM
     python3 sync_test.py 100                 # random battles, compared at the start of every turn
     python3 sync_test.py 40 --with Fly,Dig   # every Pokemon knows one of these moves
     python3 sync_test.py 40 --slow           # with attack animations, as on a real Game Boy
@@ -47,7 +62,7 @@ Things that were measured, each in hundreds of battles between random level 100 
     python3 box_test.py                      # a small party against the AI, random teams, watching on the Mac, trouble
     cd sim && python3 suite.py               # trades still work
 
-They need your own copy of the English Pokemon Red as `red.gb` and a save from it as `red.sav`, both in the main
+The others need your own copy of the English Pokemon Red as `red.gb` and a save from it as `red.sav`, both in the main
 folder, or their paths in `RED_ROM` and `RED_SAV`. The save must have the Pokedex. The tests only read them. Git
 ignores these files: never publish them. The emulator is built with `clang` the first time.
 

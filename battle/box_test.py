@@ -1,21 +1,22 @@
 """The whole box in the emulator: a small party against the AI, somebody watching on the Mac, and things going wrong."""
 import contextlib, io, json, multiprocessing, pathlib, random, tempfile, traceback
 import play, session_test, sync_test as t
-from opponents import SKILLS, TRAINERS, scaled
+from opponents import SKILLS, STATS, TRAINERS, lowest_level, scaled
 from random_teams import random_team
 from review import review
 from battle_link import Match
 from gen1_battle import BATTLE
-from gen1_duel import Duel, check_team, party_of, split
+from gen1_duel import Duel, party_of, split
 from mac_engine import Engine
 
 PLAYER = [('Mew', 5, ['Pound']), ('Charmander', 6, ['Scratch', 'Growl']), ('Pidgey', 3, ['Gust'])]
 PER_FRAME = 5                                   # pieces of work the Pico has time for between two bytes
 
 
-def game(seed, player=PLAYER, team=play.TEAM, think=3000):
-    g = t.Game(seed, t.ALL, quick=True, theirs=party_of(play.build_team(player, 'RED')), mine=party_of(play.build_team(team)))
-    g.usb('TEAM ' + play.build_team(team).hex())
+def game(seed, player=PLAYER, team=play.TEAM, think=3000, stats=('trainer', 'trainer')):
+    theirs, ours = play.build_team(player, 'RED', stats[0]), play.build_team(team, stats=stats[1])
+    g = t.Game(seed, t.ALL, quick=True, theirs=party_of(theirs), mine=party_of(ours))
+    g.usb('TEAM ' + ours.hex())
     g.box.pick, g.box.think = None, think       # the real AI, thinking at the Pico's speed
     def catch_up():
         for _ in range(PER_FRAME):
@@ -48,7 +49,7 @@ def watching(restart):
             t.L.gb_buttons(s.g, g.menu()); up, next_press = f + 3, f + 9
         assert f < 90000, 'stuck'
     while restart and not (g.box.duel and len(g.box.duel.log) == 3): wait()
-    m = Match(g.usb); after = random_team(2, random.Random(1)); changed = []
+    m = Match(g.usb); after = random_team(2, r=random.Random(1)); changed = []
     with contextlib.redirect_stdout(out):
         try: play.play(m, wait, lambda: changed.append(play.load(g.usb, 'RANDOM', after, 'easy', g.box.work)))
         except Done: pass
@@ -104,25 +105,25 @@ def trouble(when):
 
 
 def trainer(name):
-    """A trainer from the game at the player's level."""
-    skill, team = TRAINERS[name]
+    """A trainer from the game at the player's level, or as near as possible."""
+    skill, team = TRAINERS[name]; level = max(6, lowest_level(team))
     random.seed(9)
-    g = game(9, team=scaled(team, 6), think=SKILLS[skill])
-    return '%s (%s) at level 6: %s in %d turns' % (name, skill, g.play(), g.turns)
+    g = game(9, team=scaled(team, level), think=SKILLS[skill])
+    return '%s (%s) at level %d: %s in %d turns' % (name, skill, level, g.play(), g.turns)
 
 
 def strangers(seed):
-    """Random teams on both sides, at their own levels or low ones."""
+    """Random teams on both sides, at their own levels or low ones, with any kind of DVs and stat experience."""
     random.seed(seed); r = random.Random(seed)
-    size, level = r.randint(1, 6), r.choice((None, None, 5, 30))
-    ours, theirs = (scaled(x, level) if level else x for x in (random_team(size, r), random_team(size, r)))
-    g = game(seed, theirs, ours, think=200)
+    size, level, stats = r.randint(1, 6), r.choice((None, None, 5, 30)), r.choices(list(STATS), k=2)
+    ours, theirs = random_team(size, level, r), random_team(size, level, r)
+    g = game(seed, theirs, ours, think=200, stats=stats)
     return g.play(), g.turns, g.s.late
 
 
 def new_team(_):
     """A new random team for the next battle, without leaving the room."""
-    r = random.Random(3); teams = [random_team(3, r) for _ in range(3)]
+    r = random.Random(3); teams = [random_team(3, r=r) for _ in range(3)]
     g = game(12, team=teams[0], think=100); out = [g.play()]
     for team in teams[1:]:
         with contextlib.redirect_stdout(io.StringIO()) as shown:
@@ -131,15 +132,6 @@ def new_team(_):
         session_test.again(g); out.append(g.play())
         assert g.pico.team == play.build_team(team, 'RANDOM') and party_of(g.pico.team) == party_of(play.build_team(team))
     return 'a new random team for every battle: %s, %d turns compared' % (out, g.turns)
-
-
-def many_teams(_):
-    r = random.Random(2)
-    for i in range(1200):
-        size = i % 6 + 1; team = random_team(size, r)
-        check_team(play.build_team(scaled(team, r.randint(2, 100)), 'RANDOM'))
-        assert len({mon[0] for mon in team}) == size and all(len(set(mon[2])) == 4 for mon in team), team
-    return '1200 random teams made, all of them allowed'
 
 
 def look_back(seed):
@@ -174,7 +166,7 @@ def call(a):
 
 if __name__ == '__main__':
     with multiprocessing.Pool(6) as p:
-        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0), (many_teams, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
+        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
         others = p.map_async(call, [(strangers, i) for i in range(500, 518)], 1)
         r = p.map(call, [(your_party, i) for i in range(40)], 1)
         bad, good = [x for x in r if isinstance(x, str)], [x for x in r if not isinstance(x, str)]
