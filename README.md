@@ -26,8 +26,8 @@ against yours, and picks what wins most often. This is called Monte Carlo tree s
 it too.
 
 - **It thinks on the Pico itself**, for about a second, and starts while you are still choosing.
-- **It does not cheat with luck.** The game's real random numbers are on the cable, but the AI never looks at them. It
-  does know your whole team, because the game sends it before the battle.
+- **It does not cheat.** Your choice and the game's real random numbers both come over the cable, but the AI never gets
+  to see either of them before it decides. It does know your whole team, because the game sends it before the battle.
 - **Thinking ahead pays off.** In simulated battles between random level 100 teams, it won 69% of the three-on-three
   and 77% of the six-on-six battles against a simple AI, written for that test, that only looks at the current turn.
 - **You choose how good it is:** easy, normal, hard or expert.
@@ -196,7 +196,7 @@ cartridge does, bugs included. If it is wrong once, the two sides see different 
 - `pico/engine.bin` is [pkmn/engine](https://github.com/pkmn/engine) with a small AI on top, as machine code that
   runs from the Pico's memory. A turn takes about 23 microseconds. The AI plays the battle on up to 3,000 times
   with its own dice and picks what wins most often (Monte Carlo tree search). It does not look at the real random
-  numbers. It does know your whole team, because the game sends it before the battle.
+  numbers or at what you chose. It does know your whole team, because the game sends it before the battle.
 
 If the Pico does get out of step, it runs from the battle, so your game is not stuck.
 
