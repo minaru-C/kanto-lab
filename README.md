@@ -8,7 +8,10 @@ It plugs into a Game Boy's link port. You walk up to the Cable Club attendant, c
 the Pico is the trainer on the other side. You need no second Game Boy and no internet, and once it is set up, no
 computer either. **The game is not modified in any way.**
 
-<!-- Demo video: drag demo.mp4 into GitHub's README editor and put the link it makes in place of this line. -->
+
+
+https://github.com/user-attachments/assets/d28ac308-81c0-4861-883e-4409f979fe87
+
 
 ## An AI _that thinks ahead_
 
