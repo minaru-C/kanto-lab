@@ -1,7 +1,7 @@
-# Gen 1 battle box
+# Kanto Lab
 
-A Raspberry Pi Pico 2 W that plugs into a Game Boy's link port and plays Pokemon link battles against you, with
-its own AI. No second Game Boy and no computer. It can also trade you a Pokemon.
+A battle box for Gen 1 Pokemon games: a Raspberry Pi Pico 2 W that plugs into a Game Boy's link port and plays link
+battles against you, with its own AI. No second Game Boy and no computer. It can also trade you a Pokemon.
 
 You walk up to the Cable Club attendant with your own cartridge, choose COLOSSEUM, sit down, and the Pico is the
 trainer on the other side. The game is not modified in any way.
@@ -141,7 +141,8 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 
 ## Not tested yet
 
-- Handhelds other than the Game Boy Color and the Analogue Pocket
+- Battles on an Analogue Pocket. So far it has only traded there.
+- Any other handheld, apart from the Game Boy Color
 - Blue, Yellow, Green and versions in other languages
 - Modified games that run the link port at double speed
 - Computers other than a Mac with Apple silicon
