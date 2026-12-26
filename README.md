@@ -26,8 +26,9 @@ against yours, and picks what wins most often. This is called Monte Carlo tree s
 it too.
 
 - **It thinks on the Pico itself**, for about a second, and starts while you are still choosing.
-- **It does not cheat.** Your choice and the game's real random numbers both come over the cable, but the AI never gets
-  to see either of them before it decides. It does know your whole team, because the game sends it before the battle.
+- **It does not cheat.** Your choice and the game's real random numbers both come over the cable, but **the AI never
+  gets to see either of them before it decides.** It does know your whole team, because the game sends it before the
+  battle.
 - **Thinking ahead pays off.** In simulated battles between random level 100 teams, it won 69% of the three-on-three
   and 77% of the six-on-six battles against a simple AI, written for that test, that only looks at the current turn.
 - **You choose how good it is:** easy, normal, hard or expert.
