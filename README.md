@@ -6,8 +6,26 @@ its own AI. No second Game Boy and no computer. It can also trade you a Pokemon.
 You walk up to the Cable Club attendant with your own cartridge, choose COLOSSEUM, sit down, and the Pico is the
 trainer on the other side. The game is not modified in any way.
 
+![The Pico withdraws Kadabra before Charizard can hit it](media/smart-move.gif)
+
+**It saw the hit coming.** This is a real battle on a Game Boy Color, with the Pico on a wall charger. Before every
+choice it plays the battle out up to 3,000 times, and here it pulls Kadabra out before Charizard attacks. Five turns
+later Kadabra comes back and knocks out Gengar.
+
+<!-- Demo video: drag demo.mp4 into GitHub's README editor and put the link it makes in place of this line. -->
+
 **Status:** it works, but it is young. It has traded and battled with one real Gen 1 cartridge, and has played
 thousands of turns against the original English Red in an emulator without getting out of step.
+
+## Old and new hardware
+
+It works with original hardware, and with modern handhelds that play original cartridges. The same Pokemon Red
+cartridge and the same original link cable were used here:
+
+| Game Boy Color | Analogue Pocket |
+| --- | --- |
+| ![A battle on a Game Boy Color](media/game-boy-color.jpg) | ![A traded Haunter that became Gengar on an Analogue Pocket](media/analogue-pocket.jpg) |
+| A battle against the Pico | A trade with the Pico. The Haunter it sent evolved on arrival, as in any trade. |
 
 ## What you need
 
@@ -18,6 +36,8 @@ thousands of turns against the original English Red in an emulator without getti
 - A few wires, and a multimeter to find out which wire of the cable is which
 
 ## Wiring
+
+<img src="media/box.jpg" width="400" alt="The Pico 2 W and the level shifter on a prototype board, with wires to the link cable">
 
 | Link port | Signal | Shifter, 5 V side | Shifter, 3.3 V side | Pico |
 | --- | --- | --- | --- | --- |
@@ -121,6 +141,7 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 
 ## Not tested yet
 
+- Handhelds other than the Game Boy Color and the Analogue Pocket
 - Blue, Yellow, Green and versions in other languages
 - Modified games that run the link port at double speed
 - Computers other than a Mac with Apple silicon
