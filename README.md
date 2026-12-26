@@ -1,18 +1,74 @@
 # Kanto Lab
 
-A battle box for Gen 1 Pokemon games: a Raspberry Pi Pico 2 W that plugs into a Game Boy's link port and plays link
-battles against you, with its own AI. No second Game Boy and no computer. It can also trade you a Pokemon.
+**Kanto Lab is the first AI opponent we know of for link battles with a real Gen 1 Pokemon cartridge, and one _that
+thinks ahead_: a $7 Raspberry Pi Pico 2 W that plays out up to 3,000 possible battles before every choice it makes. It
+trades Pokemon, too.**
 
-You walk up to the Cable Club attendant with your own cartridge, choose COLOSSEUM, sit down, and the Pico is the
-trainer on the other side. The game is not modified in any way.
+It plugs into a Game Boy's link port. You walk up to the Cable Club attendant, choose COLOSSEUM or TRADE CENTER, and
+the Pico is the trainer on the other side. You need no second Game Boy and no internet, and once it is set up, no
+computer either. **The game is not modified in any way.**
+
+<!-- Demo video: drag demo.mp4 into GitHub's README editor and put the link it makes in place of this line. -->
+
+## An AI _that thinks ahead_
 
 ![The Pico withdraws Kadabra before Charizard can hit it](media/smart-move.gif)
 
-**It saw the hit coming.** This is a real battle on a Game Boy Color, with the Pico on a wall charger. Before every
-choice it plays the battle out up to 3,000 times, and here it pulls Kadabra out before Charizard attacks. Five turns
-later Kadabra comes back and knocks out Gengar.
+**It saw the hit coming.** This is a real battle on a Game Boy Color, with the Pico on a wall charger. Charizard is
+about to attack, and one hit could knock out Kadabra. The Pico pulls Kadabra out in time. Five turns later Kadabra
+comes back and knocks out Gengar.
 
-<!-- Demo video: drag demo.mp4 into GitHub's README editor and put the link it makes in place of this line. -->
+Before every choice, the Pico plays the battle on in its head, up to 3,000 times. It tries its moves and switches
+against yours, and picks what wins most often. This is called Monte Carlo tree search, and programs that play Go use
+it too.
+
+- **It thinks on the Pico itself**, for about a second, and starts while you are still choosing.
+- **It does not cheat with luck.** The game's real random numbers are on the cable, but the AI never looks at them. It
+  does know your whole team, because the game sends it before the battle.
+- **Thinking ahead pays off.** In simulated battles between random level 100 teams, it won 69% of the three-on-three
+  and 77% of the six-on-six battles against a simple AI, written for that test, that only looks at the current turn.
+- **You choose how good it is:** easy, normal, hard or expert.
+- **It can show you what you missed.** With a computer connected, you see how likely you were to win before each
+  choice, and where another choice was better.
+
+## It trades too
+
+![A Haunter from the Pico arrives on an Analogue Pocket and evolves into Gengar](media/trade.gif)
+
+**Trade evolutions, without a second Game Boy.** To the game this is an ordinary trade, so the Haunter that the Pico
+sends becomes a Gengar. In Gen 1, Kadabra, Machoke and Graveler evolve this way too.
+
+You build the Pokemon on a page on your computer:
+
+- **Any of the 151**, including Mew and the ones your version does not have
+- Any level from 5 to 100, and any four moves
+- Its DVs: random, perfect, your own, or the ones that make it shiny if it ever gets to Gold, Silver or Crystal
+- Its stat experience, and its trainer's name and ID
+
+The Pico remembers the Pokemon even without power, so the trade itself needs no computer. It is also a quick way to
+get a team for a battle: the Charizard and the Gengar in the battle above came from the Pico.
+
+## What makes it different
+
+As far as we know, Kanto Lab is:
+
+1. **The first AI you can battle over the link cable with a real Gen 1 cartridge**
+2. **The first link cable opponent for Gen 1 or 2 _that thinks ahead_**, by playing the battle out instead of scoring
+   its moves for the current turn
+
+We searched GitHub and the web in December 2026. Most projects like this only trade, some connect two people online,
+and the one other AI battler we found is for Gen 2 (see [similar projects](#similar-projects)). If you know an earlier
+one, please open an issue, and we will correct this and link to it.
+
+It also brings together:
+
+- **Battles and trades for Gen 1, in one small box**
+- **A battle engine that matches the cartridge, bugs included.** Both sides of a link battle work out every turn alone,
+  so one wrong number would break it. In 416 test battles against the original game in an emulator, all of the more
+  than 20,000 turns matched.
+- **Opponents that are possible in the real games:** 16 trainers, from your rival to the Champion, and endless random
+  teams, with only Pokemon and moves you could have yourself
+- **Parts anyone can get.** It runs on a $7 Pico 2 W, and everything here is open source.
 
 **Status:** it works, but it is young. It has traded and battled with one real Gen 1 cartridge, and has played
 thousands of turns against the original English Red in an emulator without getting out of step.
@@ -25,7 +81,7 @@ cartridge and the same original link cable were used here:
 | Game Boy Color | Analogue Pocket |
 | --- | --- |
 | ![A battle on a Game Boy Color](media/game-boy-color.jpg) | ![A traded Haunter that became Gengar on an Analogue Pocket](media/analogue-pocket.jpg) |
-| A battle against the Pico | A trade with the Pico. The Haunter it sent evolved on arrival, as in any trade. |
+| A battle against the Pico | A trade with the Pico |
 
 ## What you need
 
@@ -119,9 +175,11 @@ The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform.
 
     python3 -m streamlit run mon_trade_UI.py
 
-Build a Pokemon on the page that opens and send it to the Pico, then choose TRADE CENTER in the game. Trades are
-real: the Pokemon you give away is gone. Try it with one you do not mind losing. Close `play.py` first, because
-only one program can use the Pico at a time.
+Build a Pokemon on the page that opens and send it to the Pico, then choose TRADE CENTER in the game. The page shows
+what the Pico and the Game Boy are doing. Close `play.py` first, because only one program can use the Pico at a time.
+
+- **Trades are real: the Pokemon you give away is gone.** Try it with one you do not mind losing.
+- Unlike the teams for battles, this page does not check whether a Pokemon can really have the moves you give it.
 
 ## How it works
 
@@ -151,9 +209,13 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 ## Similar projects
 
 - [Pokemon Crystal Battle Trainer](https://github.com/cycalo/Flipper-Zero-Game-Boy-Pokemon-Battle) lets a Flipper
-  Zero battle Gen 2 games.
+  Zero battle Gen 2 games with an AI of its own.
 - [Flipper Zero Game Boy Pokemon Trading](https://github.com/kbembedded/Flipper-Zero-Game-Boy-Pokemon-Trading)
   trades with Gen 1 and 2 games.
+- [Pokemon GB Online Trades and Battles](https://github.com/Lorenzooone/PokemonGB_Online_Trades_and_Battles) connects
+  two people with real Gen 1 or 2 games over the internet.
+- [ESP32 Game Boy Pokemon Trading](https://github.com/dhenriquez/ESP32-Game-Boy-Pokemon-Trading) trades with Gen 1
+  and 2 games, from a web page over its own Wi-Fi.
 
 ## Credits and license
 
