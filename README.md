@@ -219,6 +219,10 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 
 ## Credits and license
 
+Kanto Lab was designed, built and tested on real hardware by [minaru-C](https://github.com/minaru-C), with code and
+text written together with Claude, Anthropic's AI assistant. The opponent you battle is not Claude: it is a small
+search program that runs entirely on the Pico.
+
 The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is known about the link protocol owes
 a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
 The random teams use the Gen 1 sets and rules of [Pokemon Showdown](https://github.com/smogon/pokemon-showdown)
