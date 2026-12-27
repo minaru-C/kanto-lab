@@ -5,6 +5,7 @@ teams can battle at any level. Plain Python with no hardware in it, so it runs o
 
 The file: HEAD, a ROW for every species in it, the PP of every move, and then the teams.
 """
+import gc
 import os
 import struct
 from binascii import crc32
@@ -41,12 +42,12 @@ def check(path):
         head = f.read(8)
         if len(head) < 8 or head[:4] != b"KLT1":
             raise ValueError("this is not a file with teams")
-        crc = 0
+        crc, part = 0, memoryview(bytearray(1024))      # the same 1 KB again and again: memory is only cleaned up later
         while True:
-            part = f.read(1024)
-            if not part:
+            n = f.readinto(part)
+            if not n:
                 break
-            crc = crc32(part, crc)
+            crc = crc32(part[:n], crc)
     if crc & 0xFFFFFFFF != struct.unpack("<I", head[4:])[0]:
         raise ValueError("the teams did not arrive complete")
 
@@ -198,6 +199,7 @@ class Stock:
         if not self.on or self.trade.battles == self.fought or self.trade.state == BATTLE:
             return False
         self.fought = self.trade.battles
+        gc.collect()                            # a team takes up to 50 KB of memory until the next clean-up
         self.player = self.opponent.player or self.player
         self.at = self.after
         self.deal()
