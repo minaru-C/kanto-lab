@@ -5,7 +5,7 @@ import ctypes, pathlib
 class Engine:
     def __init__(self, path=pathlib.Path(__file__).parent / 'box.dylib'):
         if not pathlib.Path(path).exists():
-            raise SystemExit('To watch battles, first build the engine for this computer. See battle/README.md.')
+            raise SystemExit('To watch battles or get the best teams, first build the engine for this computer. See battle/README.md.')
         self.box = ctypes.CDLL(str(path)).box
         self.box.restype, self.box.argtypes = ctypes.c_size_t, (ctypes.c_size_t, ctypes.c_void_p)
 

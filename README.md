@@ -71,7 +71,8 @@ It also brings together:
   so one wrong number would break it. In 416 test battles against the original game in an emulator, all of the more
   than 20,000 turns matched.
 - **Opponents that are possible in the real games:** 16 trainers, from your rival to the Champion, and endless random
-  teams, with only Pokemon and moves you could have yourself
+  teams in five difficulties, with only Pokemon and moves you could have yourself. At the highest one, the AI tests its
+  own teams before it battles you.
 - **Parts anyone can get.** It runs on a $7 Pico 2 W, and everything here is open source.
 
 **Status:** it works, but it is young. It has traded and battled with one real Gen 1 cartridge, and has played
@@ -137,7 +138,7 @@ Choose who the Pico plays as. It remembers that, even without power:
     python3 battle/play.py brock --skill expert # easy, normal, hard or expert
     python3 battle/play.py brock --stats max    # better Pokemon, see below
     python3 battle/play.py random               # a new random team for every battle, a surprise until you see it
-    python3 battle/play.py random --size 3 --level 5 --skill easy
+    python3 battle/play.py random --difficulty hard --size 3 --level 50     # three Pokemon at level 50
     python3 battle/play.py                      # your own team, TEAM at the top of that file
 
 The Pico only gets Pokemon that you could have yourself in the English Red, Blue and Yellow. Every Pokemon has a
@@ -145,6 +146,27 @@ level at which it can exist, and moves it can know by then from its level, TMs a
 cannot go below level 7, and at level 10 it is only a Geodude, because no Onix is that weak. Some that look wrong are
 right: someone in Cinnabar trades you an Electrode for a Raichu, at the level of your Raichu. If your own team has
 something these games cannot give, `play.py` says so, but you can battle with it.
+
+`--difficulty` is for random teams. It sets how good the team is and how well the AI plays:
+
+| `--difficulty` | Team | AI | A strong player wins |
+| --- | --- | --- | --- |
+| `easy` | any Pokemon, and the strong ones have lower levels | easy | 99% |
+| `normal` | strong Pokemon that go well together | normal | 80% |
+| `hard` | the same | hard | 50% |
+| `expert` | the same | expert | 25% |
+| `champion` | the best of 24 such teams, after the AI has tried them all | expert | 15% |
+
+The last column is rounded, from at least 180 simulated battles for each. The player was an expert AI too, with random
+fully evolved Pokemon at the same level. Your own chances depend on your team and on you. Set `--level` to the level of
+your own strongest Pokemon. You can also set the two apart, with `--team` and `--skill`: `python3 battle/play.py list`
+explains them.
+
+Strong teams come from what good players use in Pokemon Showdown's most played Gen 1 format, and which Pokemon they put
+together. For the best ones the AI plays each team against ten others in its head and keeps the one that does best.
+That one beats the others about 6 times in 10. It does not know your team when it chooses. All of this happens on your
+computer, so leave `play.py` running to get a new team after every battle: without it, the Pico keeps the last one.
+`champion` also needs the engine built for your computer, see [battle/README.md](battle/README.md).
 
 `--stats` changes how good the Pokemon themselves are:
 
@@ -231,7 +253,9 @@ The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is 
 a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
 The random teams use the Gen 1 sets and rules of [Pokemon Showdown](https://github.com/smogon/pokemon-showdown)
 (MIT license), and what each Pokemon can learn and where it is found comes from [PokeAPI](https://github.com/PokeAPI/pokeapi)
-(BSD license). Their licenses and those of the parts inside `engine.bin` are in [licenses](licenses).
+(BSD license). Their licenses and those of the parts inside `engine.bin` are in [licenses](licenses). The strong teams
+use [Smogon's usage statistics](https://www.smogon.com/stats/) for November 2026, which are
+[in the public domain](https://github.com/pkmn/smogon).
 
 This is an unofficial fan project. It is not connected to or approved by Nintendo, Game Freak, Creatures or The
 Pokemon Company, whose trademarks belong to them. It contains no game code. Please do not ask for ROMs or saves.

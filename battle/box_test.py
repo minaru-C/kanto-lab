@@ -3,6 +3,7 @@ import contextlib, io, json, multiprocessing, pathlib, random, tempfile, traceba
 import play, session_test, sync_test as t
 from opponents import SKILLS, STATS, TRAINERS, lowest_level, scaled
 from random_teams import random_team
+import strong_teams
 from review import review
 from battle_link import Match
 from gen1_battle import BATTLE
@@ -113,10 +114,10 @@ def trainer(name):
 
 
 def strangers(seed):
-    """Random teams on both sides, at their own levels or low ones, with any kind of DVs and stat experience."""
+    """Random teams of any kind on both sides, at high or low levels, with any kind of DVs and stat experience."""
     random.seed(seed); r = random.Random(seed)
     size, level, stats = r.randint(1, 6), r.choice((None, None, 5, 30)), r.choices(list(STATS), k=2)
-    ours, theirs = random_team(size, level, r), random_team(size, level, r)
+    ours, theirs = (strong_teams.new_team(r.choice(('mixed', 'even', 'strong')), size, level, r=r) for _ in range(2))
     g = game(seed, theirs, ours, think=200, stats=stats)
     return g.play(), g.turns, g.s.late
 

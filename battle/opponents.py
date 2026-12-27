@@ -14,6 +14,24 @@ import trade_builder as tb
 # same teams, easy won 10%, normal 25% and hard 41% of 600 test battles each.
 SKILLS = {'easy': 10, 'normal': 40, 'hard': 300, 'expert': 3000}
 
+# How good a random team is, see random_teams.py and strong_teams.py
+TEAMS = {
+    'mixed': 'any Pokemon, and the strong ones have lower levels',
+    'even': 'any Pokemon but Mewtwo and Mew, all at the same level',
+    'strong': 'what good players use and put together, all at the same level',
+    'best': 'the best of 24 strong teams, after the AI has tried them all',
+}
+
+# One setting for both: (team, skill). A player as good as expert, with random fully evolved Pokemon of the same level,
+# won about 99, 80, 50, 25 and 15% of 180 or more test battles against each.
+DIFFICULTIES = {
+    'easy': ('mixed', 'easy'),
+    'normal': ('strong', 'normal'),
+    'hard': ('strong', 'hard'),
+    'expert': ('strong', 'expert'),
+    'champion': ('best', 'expert'),
+}
+
 # How good the Pokemon themselves are: their DVs (0 to 15, fixed when a Pokemon is caught) and stat experience (from
 # vitamins and battles).
 STATS = {

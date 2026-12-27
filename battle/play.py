@@ -6,6 +6,8 @@
     python3 battle/play.py brock --skill hard easy, normal, hard or expert
     python3 battle/play.py brock --stats max  better Pokemon: trainer, wild, trained or max
     python3 battle/play.py random             a new random team for every battle (--size 3: with 3 Pokemon)
+    python3 battle/play.py random --difficulty hard     easy, normal, hard, expert or champion: better teams and a
+                                              smarter AI. Or choose them yourself with --team and --skill
     python3 battle/play.py review             look back at the last battle, or at the file you name
 
 The Pico remembers its team and plays by itself, so this program is only needed to change the opponent and to
@@ -20,9 +22,9 @@ import pico_link
 import trade_builder as tb
 from battle_link import Engine, Match           # this one also finds the folder with the Pico's code
 import legal
-from opponents import SKILLS, STATS, TRAINERS, lowest_level, quality, scaled
-from random_teams import random_team
+from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, lowest_level, quality, scaled
 from review import MISTAKE, review
+from strong_teams import new_team
 from gen1_duel import MOVE, SWITCH, WIN, LOSE, TIE, check_team, party_of
 from gen1_trade import NAME_LEN, MONS
 
@@ -217,25 +219,34 @@ def list_trainers():
     for name, (skill, team) in TRAINERS.items():
         print('%-11s %-7s %s' % (name, skill, ', '.join('%s %d' % mon[:2] for mon in team)))
     print('%-11s %-7s a new team for every battle' % ('random', 'expert'))
-    print('\n--stats says how good the Pokemon are:')
-    for name, what in STATS.items():
-        print('  %-9s %s' % (name, what))
+    print('\nFor random, --difficulty chooses a team and a skill:')
+    for name, (kind, skill) in DIFFICULTIES.items():
+        print('  %-9s --team %-7s --skill %s' % (name, kind, skill))
+    for option, choices in (('team', TEAMS), ('stats', STATS)):
+        print('\n--%s says how good the %s:' % (option, 'random team is' if option == 'team' else 'Pokemon themselves are'))
+        for name, what in choices.items():
+            print('  %-9s %s' % (name, what))
 
 
 def opponent(args):
-    """(name, function that makes the team for the next battle, skill) from the command line."""
+    """(name, function that makes the team for the next battle, skill, kind of random team) from the command line."""
     skill, team = TRAINERS.get(args.opponent, ('expert', TEAM))
+    kind = 'mixed'
+    if args.difficulty:
+        kind, skill = DIFFICULTIES[args.difficulty]
+    kind = args.team or kind
+    engine = Engine() if kind == 'best' else None
 
     def next_team():
         if args.opponent == 'random':
-            return random_team(args.size or 6, args.level)
+            return new_team(kind, args.size or 6, args.level, engine, lambda team: party_of(build_team(team, stats=args.stats)))
         if args.level and args.level < lowest_level(team):
             raise ValueError('the lowest level for this team is %d' % lowest_level(team))
         return scaled(team, args.level) if args.level else team
-    return (args.opponent or NAME).upper(), next_team, args.skill or skill
+    return (args.opponent or NAME).upper(), next_team, args.skill or skill, kind
 
 
-def load(ask, name, team, skill, wait=lambda: time.sleep(0.05), stats='trainer'):
+def load(ask, name, team, skill, wait=lambda: time.sleep(0.05), stats='trainer', kind='mixed'):
     """Give the Pico its next opponent. Returns False if it is in a battle with another one."""
     block = build_team(team, name, stats)
     for _ in range(20):                         # right after a battle the Pico may need a moment
@@ -250,12 +261,12 @@ def load(ask, name, team, skill, wait=lambda: time.sleep(0.05), stats='trainer')
         return False
     ask('THINK %d' % SKILLS[skill])
     # What is in a random team is a surprise
-    print('%s is ready (%s, %s stats) with %s' % (name, skill, stats, '%d Pokemon' % len(team) if name == 'RANDOM' else
+    print('%s is ready (%s, %s stats) with %s' % (name, skill, stats, '%d Pokemon (%s team)' % (len(team), kind) if name == 'RANDOM' else
                                         ', '.join('%s (level %d)' % mon[:2] for mon in team)))
     return True
 
 
-def watch(name, next_team, skill, stats):
+def watch(name, next_team, skill, kind, stats):
     try:
         check_team(build_team(next_team(), name, stats))
     except ValueError as e:
@@ -268,7 +279,7 @@ def watch(name, next_team, skill, stats):
                 def change():                   # also after every battle, before the player sits down again
                     nonlocal loaded
                     team = next_team()
-                    if team != loaded and load(pico.ask, name, team, skill, stats=stats):
+                    if team != loaded and load(pico.ask, name, team, skill, stats=stats, kind=kind):
                         loaded = team
                 try:
                     change()
@@ -297,13 +308,17 @@ def main():
     p.add_argument('file', nargs='?', help='for review: a saved battle')
     p.add_argument('--level', type=int, metavar='2-100', help='for its strongest Pokemon')
     p.add_argument('--size', type=int, metavar='1-6', help='how many Pokemon a random team has')
-    p.add_argument('--skill', choices=SKILLS)
+    p.add_argument('--difficulty', choices=DIFFICULTIES, help='for random: how good its team is and how well it plays')
+    p.add_argument('--team', choices=TEAMS, help='for random: only how good its team is, see: list')
+    p.add_argument('--skill', choices=SKILLS, help='how far the AI thinks')
     p.add_argument('--stats', choices=STATS, default='trainer', help='how good its Pokemon are, see: list')
     args = p.parse_args()
     if args.level is not None and not 2 <= args.level <= 100:
         p.error('the level goes from 2 to 100')
     if args.size is not None and not (args.opponent == 'random' and 1 <= args.size <= 6):
         p.error('--size goes from 1 to 6, and only with random')
+    if (args.team or args.difficulty) and args.opponent != 'random':
+        p.error('--team and --difficulty are only for random. The trainers have the teams from the game')
     if args.opponent == 'list':
         list_trainers()
     elif args.opponent == 'review':

@@ -1,12 +1,13 @@
 """Are our teams possible in the real games? Needs no ROM. With your Red (RED_ROM or red.gb) it also compares
 legal_data.json with the cartridge."""
-import os, pathlib, random, sys
+import argparse, os, pathlib, random, sys
 
 import play                                     # first, because it finds the other folders
 import legal
 from gen1_duel import POKEDEX, check_team, party_of
-from opponents import STATS, TRAINERS, VITAMINS, lowest_level, most_stat_exp, scaled
-from random_teams import random_team
+from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, VITAMINS, lowest_level, most_stat_exp, scaled
+from random_teams import NAMES, TOO_STRONG, random_team
+from strong_teams import USAGE, strong_team
 
 MOVE = {name: m['id'] for name, m in play.MOVES.items()}
 TABLE = play.table('species_to_cr_type_growth_base_stats.json')
@@ -60,6 +61,36 @@ def teams():
         assert len({mon[0] for mon in mons}) == size, mons
         check_team(play.build_team(mons, 'RANDOM', r.choice(list(STATS)))); n += 1
     return '%d trainer and random teams' % n
+
+
+def stronger():
+    """Teams where everyone has the same level, up to the best ones if the engine is there to choose them."""
+    r, n = random.Random(8), 0
+    has_engine = (pathlib.Path(__file__).parent / 'native/box.dylib').exists()
+    for kind in ('even', 'strong', 'best')[:2 + has_engine]:
+        for i in range(60 if kind == 'best' else 1500):
+            size, level = i % 6 + 1, r.choice((None, 2, 3, 5, r.randint(2, 100)))
+            args = argparse.Namespace(opponent='random', difficulty=None, team=kind, skill=None, size=size, level=level,
+                                      stats=r.choice(list(STATS)))
+            name, next_team, skill, got = play.opponent(args)
+            random.seed(i); mons = next_team()
+            assert (name, skill, got) == ('RANDOM', 'expert', kind) and len(mons) == size, mons
+            assert {mon[1] for mon in mons} == {level or 100} and len({mon[0] for mon in mons}) == size, (level, mons)
+            assert not any(legal.problem(*mon) for mon in mons) and all(len(mon[2]) == 4 for mon in mons), mons
+            assert not {NAMES[who] for who in TOO_STRONG} & {mon[0] for mon in mons}, mons
+            check_team(play.build_team(mons, 'RANDOM', args.stats)); n += 1
+    often = [mon[0] for _ in range(500) for mon in strong_team(6, 100, r)]
+    assert often.count('Tauros') > 350 and often.count('Snorlax') > 250 and len(set(often)) > 30, 'not what players use'
+    for who, d in USAGE.items():
+        assert not set(d['mates']) - set(NAMES) and who not in d['mates'] and all(0 < x <= 1.001 for x in d['moves'].values()), who
+    for name, (kind, skill) in DIFFICULTIES.items():
+        assert kind in TEAMS and skill in SKILLS
+        if kind != 'best' or has_engine:
+            args = argparse.Namespace(opponent='random', difficulty=name, team=None, skill=None, size=3, level=50, stats='trainer')
+            assert play.opponent(args)[2:] == (skill, kind)
+            args.team, args.skill = 'even', 'easy'      # these win over the difficulty
+            assert play.opponent(args)[2:] == ('easy', 'even')
+    return '%d stronger teams%s' % (n, '' if has_engine else ', without the best ones: they need the engine')
 
 
 def stats():
@@ -118,6 +149,6 @@ def cartridge(rom):
 
 
 if __name__ == '__main__':
-    print(known_cases()); print(teams()); print(stats())
+    print(known_cases()); print(teams()); print(stronger()); print(stats())
     rom = pathlib.Path(os.environ.get('RED_ROM', pathlib.Path(__file__).parent.parent / 'red.gb'))
     print(cartridge(rom.read_bytes()) if rom.exists() else 'No Red to compare with')

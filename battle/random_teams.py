@@ -23,6 +23,7 @@ def showdown_id(name):
 
 NAMES = {showdown_id(name): name for name in SPECIES}
 MOVE_NAMES = {showdown_id(name): name for name in legal.OURS}
+TOO_STRONG = {'mewtwo', 'mew'}                  # left out when all have the same level. Players do without them too
 
 # Common strong attacks: (types they are good against, types that resist them, types they cannot hurt)
 ATTACKS = {
@@ -65,9 +66,11 @@ def moveset(who, level, r=random):
     return picked
 
 
-def levels(team, level=None):
+def levels(team, level=None, same=False):
     """Everyone's level if the strongest has this one, or their own. None if one would have to be a lot stronger than
-    it should be to exist at all."""
+    it should be to exist at all. same: everyone has this level, so strong Pokemon are not held back."""
+    if same:
+        return [level] * len(team) if all(legal.lowest(NAMES[who]) <= level for who in team) else None
     top, result = max(SETS[who]['level'] for who in team), []
     for who in team:
         fair = max(2, round(SETS[who]['level'] * level / top)) if level else SETS[who]['level']
@@ -78,16 +81,18 @@ def levels(team, level=None):
     return result
 
 
-def random_team(size=6, level=None, r=random):
-    """[(name, level, moves), ...] for play.build_team(), with the strongest Pokemon at this level."""
+def random_team(size=6, level=None, r=random, same=False):
+    """[(name, level, moves), ...] for play.build_team(), with the strongest Pokemon at this level, or all (same)."""
     most = max(1, round(2 * size / 6))          # of one type, or weak to the same attack
     pool = [who for who in SETS if any(m in MOVE_NAMES for m in SETS[who].get('moves', []))]        # all but Ditto
+    if same:
+        pool = [who for who in pool if who not in TOO_STRONG]
     r.shuffle(pool)
     team, left, kinds, weak, top = [], [], [], [], 0
     for who in pool:
         if len(team) == size:
             break
-        if not levels(team + [who], level):
+        if not levels(team + [who], level, same):
             continue
         own = SETS[who]['level']
         if (any(kinds.count(t) >= most for t in types(who)) or any(weak.count(a) >= most for a in weaknesses(who))
@@ -99,6 +104,6 @@ def random_team(size=6, level=None, r=random):
         weak += weaknesses(who)
         top += own == 100
     for who in left + pool * size:              # at the lowest levels there are not enough, so some come twice
-        if len(team) < size and levels(team + [who], level):
+        if len(team) < size and levels(team + [who], level, same):
             team.append(who)
-    return [(NAMES[who], now, moveset(who, now, r)) for who, now in zip(team, levels(team, level))]
+    return [(NAMES[who], now, moveset(who, now, r)) for who, now in zip(team, levels(team, level, same))]
