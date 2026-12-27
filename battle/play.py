@@ -10,6 +10,10 @@
                                               smarter AI. Or choose them yourself with --team and --skill
     python3 battle/play.py review             look back at the last battle, or at the file you name
 
+    python3 battle/play.py random --difficulty hard --store     1,000 teams on the Pico, so it brings a new one to every
+                                              battle without this computer. Add --latest for this month's statistics
+    python3 battle/play.py stored             back to those teams after you played somebody else
+
 The Pico remembers its team and plays by itself, so this program is only needed to change the opponent and to
 watch. Stop it with Ctrl-C at any time, even during a battle.
 """
@@ -22,6 +26,8 @@ import pico_link
 import trade_builder as tb
 from battle_link import Engine, Match           # this one also finds the folder with the Pico's code
 import legal
+import make_usage
+import team_store
 from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, lowest_level, quality, scaled
 from review import MISTAKE, review
 from strong_teams import new_team
@@ -266,34 +272,90 @@ def load(ask, name, team, skill, wait=lambda: time.sleep(0.05), stats='trainer',
     return True
 
 
-def watch(name, next_team, skill, kind, stats):
+def one_by_one(name, next_team, skill, kind, stats):
+    """Give the Pico a team before every battle. Returns what watch() needs."""
     try:
         check_team(build_team(next_team(), name, stats))
     except ValueError as e:
         sys.exit('The Pico cannot have this team: %s.' % e)
+    loaded = None
+
+    def change(ask, first):
+        nonlocal loaded
+        team = next_team()
+        if first or team != loaded:
+            loaded = team if load(ask, name, team, skill, stats=stats, kind=kind) else None
+        return loaded is not None
+    return change
+
+
+def last_player():
+    """(how many Pokemon you brought to the last saved battle, their highest level)"""
+    for path in sorted(LOGS.glob('*.json'), reverse=True):
+        try:
+            party = party_of(bytes.fromhex(json.loads(path.read_text())['player']))
+            return len(party), max(mon[33] for mon in party)
+        except (OSError, ValueError, KeyError, IndexError):
+            pass
+    return 6, team_store.LEVEL
+
+
+def stored(args):
+    """Let the Pico bring its stored teams, new ones first with --store. Returns what watch() needs."""
+    data, player = None, last_player()
+    if args.store is not None:
+        _, _, skill, kind = opponent(args)
+        level = args.level or min(team_store.LEVEL, player[1])
+        size = args.size if kind == 'best' and args.size else 6     # a smaller team is a part of these
+        print('Making the teams...')
+        teams = team_store.make_all(kind, size, level, args.stats, args.store or None)
+        data = team_store.pack(teams, kind, args.stats, SKILLS[skill])
+
+    def change(ask, first, wait=lambda: time.sleep(0.05)):
+        nonlocal data
+        if not first and data is None:
+            print('The Pico has picked its next team.')
+            return True
+        for _ in range(20):                     # right after a battle the Pico may need a moment
+            try:
+                if data:
+                    team_store.send(ask, data)
+                    data = None
+                count, think = ask('STOCK %d %d %d %d' % (args.size or 0, args.level or 0, *player)).split()
+                break
+            except ValueError as e:
+                if str(e) != 'a battle is going on':
+                    raise
+                wait()
+        else:
+            return data is None
+        ask('THINK %d' % (SKILLS[args.skill] if args.skill else int(think)))
+        print('%s teams are stored on the Pico. It brings a new one to every battle, with or without this computer:\n%s, %s.' % (
+            count, '%d Pokemon' % args.size if args.size else 'as many Pokemon as you did last time',
+            'up to level %d' % args.level if args.level else 'up to your highest level then'))
+        return True
+    return change
+
+
+def watch(change):
+    """Show the battles. change(ask, first): called with each connection to the Pico and after every battle."""
     while True:
         try:
             with pico_link.Pico() as pico:
-                loaded = None
-
-                def change():                   # also after every battle, before the player sits down again
-                    nonlocal loaded
-                    team = next_team()
-                    if team != loaded and load(pico.ask, name, team, skill, stats=stats, kind=kind):
-                        loaded = team
                 try:
-                    change()
+                    if not change(pico.ask, True):
+                        print('It changes when this battle is over.')
                 except ValueError as e:
                     if str(e) == 'unknown command':
                         sys.exit('The Pico has an older version of the program. Copy the new one to it, see README.md.')
+                    if str(e) == 'no teams are stored':
+                        sys.exit('No teams are stored on the Pico yet. Store some with: play.py random --store')
                     raise
-                if loaded is None:
-                    print('It changes when this battle is over.')
                 print('Talk to the Cable Club attendant, choose COLOSSEUM, and sit down at the table.')
                 match = Match(pico.ask)
                 while True:
                     try:
-                        play(match, ended=change)
+                        play(match, ended=lambda: change(pico.ask, False))
                     except ValueError as e:     # nothing to show for this battle. The Pico plays on
                         print('Cannot follow this battle: %s' % e)
         except ConnectionError as e:
@@ -303,8 +365,9 @@ def watch(name, next_team, skill, kind, stats):
 
 def main():
     p = argparse.ArgumentParser(description='Choose who the Pico plays as, and watch its battles.')
-    p.add_argument('opponent', nargs='?', type=str.lower, choices=[*TRAINERS, 'random', 'list', 'review'], metavar='opponent',
-                   help='a trainer, or: random, list, review. Nothing for your own team')
+    p.add_argument('opponent', nargs='?', type=str.lower, metavar='opponent',
+                   choices=[*TRAINERS, 'random', 'stored', 'list', 'review'],
+                   help='a trainer, or: random, stored, list, review. Nothing for your own team')
     p.add_argument('file', nargs='?', help='for review: a saved battle')
     p.add_argument('--level', type=int, metavar='2-100', help='for its strongest Pokemon')
     p.add_argument('--size', type=int, metavar='1-6', help='how many Pokemon a random team has')
@@ -312,19 +375,31 @@ def main():
     p.add_argument('--team', choices=TEAMS, help='for random: only how good its team is, see: list')
     p.add_argument('--skill', choices=SKILLS, help='how far the AI thinks')
     p.add_argument('--stats', choices=STATS, default='trainer', help='how good its Pokemon are, see: list')
+    p.add_argument('--store', type=int, nargs='?', const=0, metavar='HOW MANY',
+                   help='for random: many teams on the Pico, so it does not need this computer (%d, or %d for champion)'
+                   % (team_store.TEAMS, team_store.BEST))
+    p.add_argument('--latest', action='store_true', help="for random: get this month's statistics for strong teams first")
     args = p.parse_args()
     if args.level is not None and not 2 <= args.level <= 100:
         p.error('the level goes from 2 to 100')
-    if args.size is not None and not (args.opponent == 'random' and 1 <= args.size <= 6):
-        p.error('--size goes from 1 to 6, and only with random')
+    if args.size is not None and not (args.opponent in ('random', 'stored') and 1 <= args.size <= 6):
+        p.error('--size goes from 1 to 6, and only with random or stored')
     if (args.team or args.difficulty) and args.opponent != 'random':
         p.error('--team and --difficulty are only for random. The trainers have the teams from the game')
+    if (args.store is not None or args.latest) and args.opponent != 'random':
+        p.error('--store and --latest are only for random')
+    if args.store is not None and not 0 <= args.store <= 5000:
+        p.error('the Pico has room for 5000 teams')
+    if args.latest:
+        make_usage.update()
     if args.opponent == 'list':
         list_trainers()
     elif args.opponent == 'review':
         review_file(args.file)
+    elif args.opponent == 'stored' or args.store is not None:
+        watch(stored(args))
     else:
-        watch(*opponent(args), args.stats)
+        watch(one_by_one(*opponent(args), args.stats))
 
 
 if __name__ == '__main__':

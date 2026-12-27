@@ -11,6 +11,7 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | --- | --- |
 | `../pico/gen1_battle.py` | Swaps parties and choices with the Game Boy |
 | `../pico/gen1_duel.py` | Keeps the engine in step with the game, and answers with the AI's choices |
+| `../pico/gen1_teams.py` | Brings the teams stored on the Pico, and works out their stats for any level |
 | `../pico/engine.bin` | The engine and the AI as machine code for the Pico, made from `native/box.zig` |
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
 | `play.py` | Sets the Pico's opponent, shows and saves the battles, looks back at them |
@@ -21,6 +22,7 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `random_sets.json` | Its moves and levels for 146 Pokemon, unchanged from Pokemon Showdown (MIT license) at c211813 |
 | `strong_teams.py` | Makes teams of what good players use together, and finds the best of many with the AI |
 | `usage.json` | Which Pokemon, moves and teammates they use, made by `make_usage.py` from Smogon's statistics |
+| `team_store.py` | Makes many teams, packs them (9 bytes for a Pokemon) and copies them to the Pico |
 | `review.py` | Works out the chance to win before each choice of a saved battle |
 | `battle_link.py` | Follows the Pico's battles for `play.py`, with the Pico's own code |
 | `native/box.zig` | The engine and the AI in one small library, the same source for the Pico and the Mac |

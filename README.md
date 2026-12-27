@@ -139,6 +139,7 @@ Choose who the Pico plays as. It remembers that, even without power:
     python3 battle/play.py brock --stats max    # better Pokemon, see below
     python3 battle/play.py random               # a new random team for every battle, a surprise until you see it
     python3 battle/play.py random --difficulty hard --size 3 --level 50     # three Pokemon at level 50
+    python3 battle/play.py random --difficulty hard --store     # 1,000 teams on the Pico, see below
     python3 battle/play.py                      # your own team, TEAM at the top of that file
 
 The Pico only gets Pokemon that you could have yourself in the English Red, Blue and Yellow. Every Pokemon has a
@@ -165,7 +166,7 @@ explains them.
 Strong teams come from what good players use in Pokemon Showdown's most played Gen 1 format, and which Pokemon they put
 together. For the best ones the AI plays each team against ten others in its head and keeps the one that does best.
 That one beats the others about 6 times in 10. It does not know your team when it chooses. All of this happens on your
-computer, so leave `play.py` running to get a new team after every battle: without it, the Pico keeps the last one.
+computer, so leave `play.py` running to get a new team after every battle, or store many teams on the Pico as below.
 `champion` also needs the engine built for your computer, see [battle/README.md](battle/README.md).
 
 `--stats` changes how good the Pokemon themselves are:
@@ -182,6 +183,16 @@ It matters a lot. With the same three random Pokemon on both sides, `trained` wo
 
 After that the Pico only needs power from any USB charger. In the game you need the Pokedex, or the attendant
 will not let you in. Badges and levels do not matter.
+
+### New teams without the computer
+
+`--store` makes 1,000 different teams (200 for `champion`) and copies them to the Pico. From then on it brings a new one
+to every battle by itself, also on a USB charger, and it remembers where it was when you unplug it. Without `--size` and
+`--level` it brings as many Pokemon as you did last time, up to your highest level then. The teams can battle at any
+level from 50 up. If you play below that, store some with your `--level`.
+
+`python3 battle/play.py stored` goes back to these teams after you played somebody else. Add `--latest` to `--store` to
+get the newest month of Smogon's statistics first. That is worth it once or twice a year: Gen 1 hardly changes.
 
 ## Look back at a battle
 

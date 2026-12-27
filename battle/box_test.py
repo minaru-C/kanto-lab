@@ -1,6 +1,6 @@
 """The whole box in the emulator: a small party against the AI, somebody watching on the Mac, and things going wrong."""
 import contextlib, io, json, multiprocessing, pathlib, random, tempfile, traceback
-import play, session_test, sync_test as t
+import play, session_test, sync_test as t, team_store
 from opponents import SKILLS, STATS, TRAINERS, lowest_level, scaled
 from random_teams import random_team
 import strong_teams
@@ -8,6 +8,8 @@ from review import review
 from battle_link import Match
 from gen1_battle import BATTLE
 from gen1_duel import Duel, party_of, split
+from gen1_teams import Stock
+from pico_main import usb
 from mac_engine import Engine
 
 PLAYER = [('Mew', 5, ['Pound']), ('Charmander', 6, ['Scratch', 'Growl']), ('Pidgey', 3, ['Gust'])]
@@ -135,6 +137,40 @@ def new_team(_):
     return 'a new random team for every battle: %s, %d turns compared' % (out, g.turns)
 
 
+def alone(_):
+    """The Pico brings its stored teams without the Mac: a new one for every battle, as many Pokemon as the player has."""
+    random.seed(21); folder = tempfile.mkdtemp() + '/'
+    g = game(21, think=100); stock = Stock(g.pico, g.box, folder); ask = usb(g.pico, g.box, stock); refused = []
+    def no(line):
+        try: ask(line)
+        except ValueError as e: refused.append(str(e))
+        else: raise AssertionError(line)
+    data = team_store.pack(team_store.make_all('strong', 6, 5, 'trainer', 60), 'strong', 'trainer', SKILLS['normal'])
+    no('STOCK 0 0 6 50'); ask('STORE 0 ' + data[:500].hex()); no('STORED'); no('STORE 900 00')
+    team_store.send(ask, data, lambda s: None)
+    assert ask('STOCK 0 0 2 9') == '60 40' and [(len(p), max(m[33] for m in p)) for p in [party_of(g.pico.team)]] == [(2, 9)]
+    work = g.box.catch_up
+    def catch_up():
+        if g.pico.state == BATTLE and not refused[3:]: no('STOCK 0 0 6 50'); no('STORE 0 00')
+        work(); stock.work()
+    g.box.catch_up = catch_up
+    teams, out = [bytes(g.pico.team)], [g.play()]
+    for battle in range(3):
+        g.box.catch_up(); teams.append(bytes(g.pico.team))
+        assert (stock.at, len(party_of(teams[-1])), max(m[33] for m in party_of(teams[-1]))) == (battle + 1, 3, 6), 'not like the player'
+        if battle < 2:
+            session_test.again(g)
+            assert bytes(g.pico.team) == teams[-1], 'another team than it had ready'
+            out.append(g.play())
+    assert len(set(teams)) == 4
+    # Power off and on: it goes on with the same stored team. After TEAM it keeps that one, also after a restart.
+    again = Stock(g.pico, g.box, folder); assert again.on and again.at == 3 and len(party_of(g.pico.team)) == 3
+    ask = usb(g.pico, g.box, again); block = play.build_team(play.TEAM); ask('TEAM ' + block.hex()); g.pico.battles += 1
+    assert not again.work() and not Stock(g.pico, g.box, folder).on and g.pico.team == block
+    assert ask('STOCK 4 80 0 0') == '60 40' and [m[33] for m in party_of(g.pico.team)] == [80] * 4 and again.at == 3
+    return 'without the Mac: %s, %d turns compared, a new team every time | refused: %s' % (out, g.turns, ' | '.join(refused))
+
+
 def look_back(seed):
     """The review replays a battle between random teams and ends where the game did."""
     g = t.Game(seed, t.ALL, quick=True)
@@ -167,7 +203,7 @@ def call(a):
 
 if __name__ == '__main__':
     with multiprocessing.Pool(6) as p:
-        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
+        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0), (alone, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
         others = p.map_async(call, [(strangers, i) for i in range(500, 518)], 1)
         r = p.map(call, [(your_party, i) for i in range(40)], 1)
         bad, good = [x for x in r if isinstance(x, str)], [x for x in r if not isinstance(x, str)]

@@ -209,6 +209,7 @@ class Opponent:
         self.number = 0                         # which battle this is, and how many swaps the engine has seen
         self.duel = None
         self.swaps = 0
+        self.player = None                      # how many Pokemon the player brought last time, and the highest level
 
     def work(self):
         """Do the next small piece of work, a few ms at most. Returns False if there is nothing to do."""
@@ -227,7 +228,9 @@ class Opponent:
         if trade.battles != self.number:
             self.number, self.swaps, self.duel = trade.battles, 0, None
             rng, theirs = split(trade.rx[:trade.count])
-            self.duel = Duel(self.engine, rng, party_of(theirs), party_of(trade.team))
+            party = party_of(theirs)
+            self.duel = Duel(self.engine, rng, party, party_of(trade.team))
+            self.player = min(6, len(party)), max(2, min(100, max([mon[33] for mon in party])))
             self.left = None
             return True
         duel = self.duel

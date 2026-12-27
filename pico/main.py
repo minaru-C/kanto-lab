@@ -19,6 +19,7 @@ from machine import Pin, mem32
 
 from gen1_battle import Battle, BATTLE
 from gen1_duel import Opponent, check_team
+from gen1_teams import Stock
 
 SI, SO, CLK = 0, 1, 2
 SAVED = "pokemon.bin"                   # last Pokemon loaded, so the Pico also works without the Mac
@@ -131,7 +132,7 @@ def saved(name):
         return None
 
 
-def command(line, link, trade, opponent):
+def command(line, link, trade, opponent, stock):
     """Run one command from the Mac and return the answer."""
     word, _, arg = line.partition(" ")
     if word == "LOAD":                  # trainer name + trade block, as hex
@@ -146,10 +147,22 @@ def command(line, link, trade, opponent):
         block = bytes.fromhex(arg)
         check_team(block)
         trade.load_team(block)
+        stock.stop()
         if saved(TEAM) != block:
             with open(TEAM, "wb") as f:
                 f.write(block)
         return "OK team loaded"
+    if word == "STORE":                 # a part of a file with many teams: where it goes, and the bytes
+        at, _, part = arg.partition(" ")
+        stock.write(int(at), bytes.fromhex(part))
+        return "OK"
+    if word == "STORED":                # that was all of it
+        stock.swap()
+        return "OK"
+    if word == "STOCK":                 # bring stored teams: size and level (0: like the player), and the player's
+        size, level, theirs, top = [int(x) for x in arg.split()]
+        teams = stock.use(size, level, (theirs, top))
+        return "OK %d %d" % (teams.count, teams.think)      # how many, and the skill that belongs to them
     if word == "THINK":                 # how many times the AI plays the battle out before each choice
         n = int(arg)
         if not 1 <= n <= 10000:
@@ -183,6 +196,7 @@ def main():
                 print("ERR", name, e)
     from pico_engine import Engine
     opponent = Opponent(trade, Engine("engine.bin"), int(saved(THINK) or 3000))
+    stock = Stock(trade, opponent)
     link = Link(SI, SO, CLK)
     link.start(trade.first)
 
@@ -208,7 +222,13 @@ def main():
         if quiet < 3 or quiet < 100 and link.last == 0:
             continue                    # after a few zeros a data block can start, without any other sign
 
-        # Between bytes there is time for the Mac.
+        # Between bytes there is time for the next team, and for the Mac.
+        try:
+            if stock.work():
+                gc.collect()
+        except Exception as e:          # the Pico still has its last team
+            stock.on = False
+            trade.message = "no new team: %s" % e
         if not trade.waiting:
             asked = time.ticks_ms()
         elif time.ticks_diff(time.ticks_ms(), asked) > PATIENCE:
@@ -219,7 +239,7 @@ def main():
                 line.append(char[0])
             elif line:
                 try:
-                    print(command(line.decode(), link, trade, opponent))
+                    print(command(line.decode(), link, trade, opponent, stock))
                 except Exception as e:
                     print("ERR", e)
                 line = bytearray()

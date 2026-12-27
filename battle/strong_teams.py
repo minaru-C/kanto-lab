@@ -55,17 +55,16 @@ def strong_team(size=6, level=100, r=random):
     return [(NAMES[who], level, moves(who, level, r)) for who in team]
 
 
+def weakness(engine, ours, rivals):
+    """The rivals' chances against it, added up"""
+    search, dice = bytearray(engine.call(0)), bytes(range(9))
+    return sum(max(compare(engine, search, Duel(engine, dice, rival, ours), BATTLES).values()) for rival in rivals)
+
+
 def best_team(engine, party, size=6, level=100, r=random):
     """The best of many strong teams. party: makes the 44-byte Pokemon of a team."""
-    search = bytearray(engine.call(0))
     rivals = [party(strong_team(size, level, r)) for _ in range(RIVALS)]
-    dice = bytes(r.randrange(253) for _ in range(9))
-
-    def lost(team):
-        """The rivals' chances against it, added up"""
-        ours = party(team)
-        return sum(max(compare(engine, search, Duel(engine, dice, rival, ours), BATTLES).values()) for rival in rivals)
-    return min((strong_team(size, level, r) for _ in range(TRIES)), key=lost)
+    return min((strong_team(size, level, r) for _ in range(TRIES)), key=lambda team: weakness(engine, party(team), rivals))
 
 
 def new_team(kind, size=6, level=None, engine=None, party=None, r=random):

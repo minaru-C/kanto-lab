@@ -1,10 +1,12 @@
 """Are our teams possible in the real games? Needs no ROM. With your Red (RED_ROM or red.gb) it also compares
 legal_data.json with the cartridge."""
-import argparse, os, pathlib, random, sys
+import argparse, os, pathlib, random, sys, tempfile
 
 import play                                     # first, because it finds the other folders
 import legal
+import team_store
 from gen1_duel import POKEDEX, check_team, party_of
+from gen1_teams import Teams, check
 from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, VITAMINS, lowest_level, most_stat_exp, scaled
 from random_teams import NAMES, TOO_STRONG, random_team
 from strong_teams import USAGE, strong_team
@@ -93,6 +95,38 @@ def stronger():
     return '%d stronger teams%s' % (n, '' if has_engine else ', without the best ones: they need the engine')
 
 
+def stored():
+    """The teams the Pico makes from its file, at any size and level. Are they possible, and as the Mac would make them?"""
+    r, n, path = random.Random(6), 0, os.path.join(tempfile.mkdtemp(), 'teams.bin')
+    move = {i: name for name, i in MOVE.items()}
+    for kind, stats in (('mixed', 'wild'), ('even', 'max'), ('strong', 'trainer'), ('strong', 'trained')):
+        made = team_store.make_all(kind, 6, 50, stats, 300)
+        assert len(made) == len({frozenset(mon[0] for mon in team) for team in made}) == 300, kind
+        with open(path, 'wb') as f:
+            f.write(team_store.pack(made, kind, stats))
+        check(path); file, at = Teams(path), 0
+        for i in range(1500):
+            size, level = i % 6 + 1, r.choice((50, 100, r.randint(50, 100), r.randint(2, 49)))
+            block, after = file.draw(at, size, level); check_team(block)
+            assert after == (at + 1) % 300 or level < 50 and after != at, 'teams were left out'
+            at, mons = after, [(play.BY_NUMBER[m[0]], m[33], [move[k] for k in m[8:12]]) for m in party_of(block)]
+            assert len(mons) == size == len({mon[0] for mon in mons}) and not any(legal.problem(*mon) for mon in mons), mons
+            top = max(mon[1] for mon in mons)
+            assert top == level or level < 50, (kind, level, mons)
+            assert kind == 'mixed' or level < 50 or {mon[1] for mon in mons} == {level}, mons
+            dvs = iter([(m[27] >> 4, m[27] & 15, m[28] >> 4, m[28] & 15) for m in party_of(block)]); real = play.quality
+            play.quality = lambda *a: (real(*a)[0], next(dvs))
+            try: assert block == play.build_team(mons, 'RANDOM', stats), mons
+            finally: play.quality = real
+            n += 1
+    data = bytearray(open(path, 'rb').read()); data[-7] ^= 4
+    for damaged in (data, data[:-1], b'', b'KLT1'):
+        with open(path, 'wb') as f: f.write(damaged)
+        try: check(path); assert 0, 'took a damaged file'
+        except ValueError: pass
+    return '%d teams from the Pico\'s own file' % n
+
+
 def stats():
     """The numbers in the finished Pokemon, worked out a second time the way the game does it."""
     random.seed(7); seen = {kind: [set(), set()] for kind in STATS}
@@ -149,6 +183,6 @@ def cartridge(rom):
 
 
 if __name__ == '__main__':
-    print(known_cases()); print(teams()); print(stronger()); print(stats())
+    print(known_cases()); print(teams()); print(stronger()); print(stored()); print(stats())
     rom = pathlib.Path(os.environ.get('RED_ROM', pathlib.Path(__file__).parent.parent / 'red.gb'))
     print(cartridge(rom.read_bytes()) if rom.exists() else 'No Red to compare with')
