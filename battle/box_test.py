@@ -1,6 +1,6 @@
 """The whole box in the emulator: a small party against the AI, somebody watching on the Mac, and things going wrong."""
 import contextlib, io, json, multiprocessing, pathlib, random, tempfile, traceback
-import play, session_test, sync_test as t, team_store
+import lab, play, session_test, sync_test as t, team_store
 from opponents import SKILLS, STATS, TRAINERS, lowest_level, scaled
 from random_teams import random_team
 import strong_teams
@@ -17,8 +17,8 @@ PLAYER = [('Mew', 5, ['Pound']), ('Charmander', 6, ['Scratch', 'Growl']), ('Pidg
 PER_FRAME = 5                                   # pieces of work the Pico has time for between two bytes
 
 
-def game(seed, player=PLAYER, team=play.TEAM, think=3000, stats=('trainer', 'trainer')):
-    theirs, ours = play.build_team(player, 'RED', stats[0]), play.build_team(team, stats=stats[1])
+def game(seed, player=PLAYER, team=lab.TEAM, think=3000, stats=('trainer', 'trainer')):
+    theirs, ours = lab.build_team(player, 'RED', stats[0]), lab.build_team(team, stats=stats[1])
     g = t.Game(seed, t.ALL, quick=True, theirs=party_of(theirs), mine=party_of(ours))
     g.usb('TEAM ' + ours.hex())
     g.box.pick, g.box.think = None, think       # the real AI, thinking at the Pico's speed
@@ -38,7 +38,7 @@ def your_party(seed):
 
 def watching(restart):
     """Follow a battle with play.py, or start play.py in the middle of it."""
-    g = game(5 + restart); play.LOGS = pathlib.Path(tempfile.mkdtemp()); out = io.StringIO()
+    g = game(5 + restart); lab.LOGS = pathlib.Path(tempfile.mkdtemp()); out = io.StringIO()
     class Done(Exception): pass
     g.to_battle(); up = next_press = 0; end = False
     def wait():                                 # one step of the Game Boy between two looks at the Pico
@@ -55,14 +55,14 @@ def watching(restart):
     while restart and not (g.box.duel and len(g.box.duel.log) == 3): wait()
     m = Match(g.usb); after = random_team(2, r=random.Random(1)); changed = []
     with contextlib.redirect_stdout(out):
-        try: play.play(m, wait, lambda: changed.append(play.load(g.usb, 'RANDOM', after, 'easy', g.box.work)))
+        try: play.play(m, wait, lambda: changed.append(lab.load(g.usb, 'RANDOM', after, 'easy', g.box.work)))
         except Done: pass
     assert m.duel.battle.raw() == g.box.duel.battle.raw(), 'the Mac shows something else than the Pico played'
-    assert changed == [True] and g.pico.team == play.build_team(after, 'RANDOM') and g.box.think == SKILLS['easy'], 'no new team after the battle'
-    saved, = play.LOGS.iterdir(); d = json.loads(saved.read_text()); x = {k: bytes.fromhex(d[k]) for k in ('random', 'player', 'ai', 'swaps')}
+    assert changed == [True] and g.pico.team == lab.build_team(after, 'RANDOM') and g.box.think == SKILLS['easy'], 'no new team after the battle'
+    saved, = lab.LOGS.iterdir(); d = json.loads(saved.read_text()); x = {k: bytes.fromhex(d[k]) for k in ('random', 'player', 'ai', 'swaps')}
     again = Duel(Engine(), x['random'], party_of(x['player']), party_of(x['ai']))
     for p in x['swaps']: again.swapped(p >> 4, p & 15)
-    assert again.battle.raw() == m.duel.battle.raw() and play.result(again) == d['result'] != 'unfinished', d['result']
+    assert again.battle.raw() == m.duel.battle.raw() and lab.result(again) == d['result'] != 'unfinished', d['result']
     text = out.getvalue()
     if restart:
         assert 'carrying on after 3 turns' in text and 'Your chance to win' in text
@@ -72,7 +72,7 @@ def watching(restart):
 
 def trouble(when):
     """The engine fails in the middle of a battle. The Pico has to run, so the player is not stuck."""
-    team = [('Squirtle', 30, ['Surf']), ('Pidgey', 5, ['Gust'])] if when == 'your Pokemon fainted' else play.TEAM
+    team = [('Squirtle', 30, ['Surf']), ('Pidgey', 5, ['Gust'])] if when == 'your Pokemon fainted' else lab.TEAM
     player = PLAYER if when != 'our Pokemon fainted' else [('Mew', 60, ['Psychic']), ('Charmander', 6, ['Scratch'])]
     g = game(7, player, team, think=200); s = g.s; box = g.box; failed = [0]; go_on = box._work
     def work(trade):
@@ -97,7 +97,7 @@ def trouble(when):
             t.L.gb_buttons(s.g, b); up, ready = s.frames + 3, s.frames + 9
     assert failed[0] and g.pico.fled and g.pico.message.startswith('ran from the battle: test'), g.pico.message
     s.run(900); assert s.peek(0xD35E) == 0xF0, 'not back in the room'
-    assert g.usb('TEAM ' + play.build_team(play.TEAM[:1]).hex())        # the team can be changed now
+    assert g.usb('TEAM ' + lab.build_team(lab.TEAM[:1]).hex())        # the team can be changed now
     number = g.pico.battles
     for _ in range(40):                         # sit down again
         s.press(t.A, 4, 30); box.work()
@@ -131,10 +131,10 @@ def new_team(_):
     g = game(12, team=teams[0], think=100); out = [g.play()]
     for team in teams[1:]:
         with contextlib.redirect_stdout(io.StringIO()) as shown:
-            assert play.load(g.usb, 'RANDOM', team, 'normal', g.box.work)
+            assert lab.load(g.usb, 'RANDOM', team, 'normal', g.box.work)
         assert '3 Pokemon' in shown.getvalue() and team[0][0] not in shown.getvalue(), 'the team is no surprise'
         session_test.again(g); out.append(g.play())
-        assert g.pico.team == play.build_team(team, 'RANDOM') and party_of(g.pico.team) == party_of(play.build_team(team))
+        assert g.pico.team == lab.build_team(team, 'RANDOM') and party_of(g.pico.team) == party_of(lab.build_team(team))
     return 'a new random team for every battle: %s, %d turns compared' % (out, g.turns)
 
 
@@ -166,7 +166,7 @@ def alone(_):
     assert len(set(teams)) == 4
     # Power off and on: it goes on with the same stored team. After TEAM it keeps that one, also after a restart.
     again = Stock(g.pico, g.box, folder); assert again.on and again.at == 3 and len(party_of(g.pico.team)) == 3
-    ask = usb(g.pico, g.box, again); block = play.build_team(play.TEAM); ask('TEAM ' + block.hex()); g.pico.battles += 1
+    ask = usb(g.pico, g.box, again); block = lab.build_team(lab.TEAM); ask('TEAM ' + block.hex()); g.pico.battles += 1
     assert not again.work() and not Stock(g.pico, g.box, folder).on and g.pico.team == block
     assert ask('STOCK 4 80 0 0') == '60 40' and [m[33] for m in party_of(g.pico.team)] == [80] * 4 and again.at == 3
     return 'without the Mac: %s, %d turns compared, a new team every time | refused: %s' % (out, g.turns, ' | '.join(refused))
@@ -175,13 +175,13 @@ def alone(_):
 def gauntlet(strong):
     """The Pico brings the trainers of the gauntlet without the Mac: the next one after a win, and after a loss the same
     one or the first of the Elite Four. A strong player wins it all, a weak one only loses."""
-    folder = tempfile.mkdtemp() + '/'; names = play.GAUNTLET; crew = ('Tauros', 'Snorlax', 'Starmie')
+    folder = tempfile.mkdtemp() + '/'; names = lab.GAUNTLET; crew = ('Tauros', 'Snorlax', 'Starmie')
     moves = dict(Tauros=['Body_Slam', 'Earthquake', 'Hyper_Beam', 'Blizzard'], Snorlax=['Body_Slam', 'Earthquake', 'Blizzard', 'Surf'], Starmie=['Surf', 'Blizzard', 'Thunderbolt', 'Psychic'])
     g = game(31, player=[(who, 100, moves[who]) for who in crew] if strong else [('Rattata', 5, ['Tackle'])], think=10, stats=('max', 'trainer'))
     keeper, stock = Gauntlet(g.pico, g.box, folder), Stock(g.pico, g.box, folder); ask = usb(g.pico, g.box, stock, keeper)
     def place(): return [int(x) for x in ask('GAUNTLET').split()[1:6]]
     def ready():                                # is the right trainer there, with the right skill?
-        name, think = play.text(g.pico.team[:11]), g.box.think
+        name, think = lab.text(g.pico.team[:11]), g.box.think
         assert (name, think) == (names[keeper.at].upper(), SKILLS['easy' if strong else 'normal']), (name, think)
     try: ask('GAUNTLET GO'); assert 0
     except ValueError as e: assert str(e) == 'no gauntlet is stored'
@@ -198,11 +198,11 @@ def gauntlet(strong):
         ready(); out.append(g.play()); g.box.catch_up(); ready(); seen.append(place())
         assert seen[-1] == ([then, 13, 0, int(n == 12), 1] if strong else [then, 13, n + 1, 0, 1]), (n, seen, out)
         # Power off and on: the same trainer is there, with the same skill
-        team, think = bytes(g.pico.team), g.box.think; g.box.think = 1; g.pico.load_team(play.build_team(play.TEAM)); fresh = Gauntlet(g.pico, g.box, folder)
+        team, think = bytes(g.pico.team), g.box.think; g.box.think = 1; g.pico.load_team(lab.build_team(lab.TEAM)); fresh = Gauntlet(g.pico, g.box, folder)
         assert fresh.on and g.pico.team == team and g.box.think == think and (fresh.at, fresh.lost, fresh.done) == (keeper.at, keeper.lost, keeper.done)
     assert out == ['win' if strong else 'lose'] * len(path), out
     # Another opponent ends it, and later it goes on at the same trainer
-    keeper.at = 9; keeper.save(); ask('TEAM ' + play.build_team(play.TEAM).hex())
+    keeper.at = 9; keeper.save(); ask('TEAM ' + lab.build_team(lab.TEAM).hex())
     assert not keeper.on and not Gauntlet(g.pico, g.box, folder).on and ask('GAUNTLET').startswith('0 9 13')
     ask('GAUNTLET GO'); ready(); assert keeper.on and keeper.at == 9
     team_store.send(ask, team_store.pack(team_store.make_all('mixed', 6, 50, 'trainer', 20), 'mixed', 'trainer')); assert ask('STOCK 3 50 3 50') == '20 3000'
@@ -219,11 +219,11 @@ def cut_off(_):
     team_store.send(usb(g.pico, g.box, stock, keeper), team_store.gauntlet()); ask('GAUNTLET GO'); done = []
     for what, duel, moved, counts in (('player ran', NS(over=True, ran=1, result=0), 0, 1), ('Pico ran', NS(over=True, ran=2, result=0), 0, 0),
                                       ('cable pulled', NS(over=False, ran=0, result=0), 0, 0), ('engine trouble', None, 0, 0),
-                                      ('win', NS(over=True, ran=0, result=play.WIN), 1, 0), ('both fainted', NS(over=True, ran=0, result=play.TIE), 0, 1),
+                                      ('win', NS(over=True, ran=0, result=lab.WIN), 1, 0), ('both fainted', NS(over=True, ran=0, result=lab.TIE), 0, 1),
                                       ('switched off before the first turn', 'old', 0, 0)):
         at, lost = keeper.at, keeper.lost
         g.pico.battles += 1; g.box.number = g.pico.battles - (duel == 'old')
-        g.box.duel = NS(over=True, ran=0, result=play.WIN) if duel == 'old' else duel
+        g.box.duel = NS(over=True, ran=0, result=lab.WIN) if duel == 'old' else duel
         g.pico.state = BATTLE; assert not keeper.work() and ask('GAUNTLET').split()[5] == '0'
         try: ask('GAUNTLET GO'); assert 0
         except ValueError as e: assert str(e) == 'a battle is going on'
@@ -250,7 +250,7 @@ def refused(_):
     g = game(8); g.to_battle(); answers = []
     while g.pico.state != BATTLE: g.s.step()
     assert g.usb('THINK 40') == 'thinking 40 battles ahead' and g.box.think == 40
-    for line in ('THINK 0', 'THINK lots', 'TEAM ' + play.build_team(play.TEAM[:1]).hex(), 'TEAM ' + play.build_team([('Mew', 5, ['Metronome'])]).hex(), 'TEAM 00', 'CHOOSE 0 1'):
+    for line in ('THINK 0', 'THINK lots', 'TEAM ' + lab.build_team(lab.TEAM[:1]).hex(), 'TEAM ' + lab.build_team([('Mew', 5, ['Metronome'])]).hex(), 'TEAM 00', 'CHOOSE 0 1'):
         try: answers.append('ACCEPTED ' + g.usb(line))
         except ValueError as e: answers.append(str(e))
     assert not any('ACCEPTED' in a for a in answers), answers

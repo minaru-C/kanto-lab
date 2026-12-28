@@ -15,7 +15,10 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `../pico/gen1_gauntlet.py` | Brings the trainers of the gauntlet one after the other, and remembers how far the player is |
 | `../pico/engine.bin` | The engine and the AI as machine code for the Pico, made from `native/box.zig` |
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
-| `play.py` | Sets the Pico's opponent, shows and saves the battles, looks back at them |
+| `lab.py` | What `play.py` and the web page share: sets the Pico's opponent, follows and saves the battles, looks back at them |
+| `play.py` | All of that in a terminal |
+| `../kanto_lab_UI.py` | All of that on a web page. It only needs Python itself, and answers only this computer |
+| `../kanto_lab_UI.html` | The page |
 | `opponents.py` | The trainers, the difficulties, the skill levels, and how good the Pokemon are (`--stats`) |
 | `legal.py` | What each Pokemon can know at which level, and the lowest level it can have |
 | `legal_data.json` | Its data for Red, Blue and Yellow, made by `make_legal_data.py` from PokeAPI's tables |
@@ -25,7 +28,7 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `usage.json` | Which Pokemon, moves and teammates they use, made by `make_usage.py` from Smogon's statistics |
 | `team_store.py` | Makes many teams, or the gauntlet, packs them and copies them to the Pico |
 | `review.py` | Works out the chance to win before each choice of a saved battle |
-| `battle_link.py` | Follows the Pico's battles for `play.py`, with the Pico's own code |
+| `battle_link.py` | Follows the Pico's battles for `lab.py`, with the Pico's own code |
 | `native/box.zig` | The engine and the AI in one small library, the same source for the Pico and the Mac |
 | `native/mac_engine.py` | Calls that library on the Mac |
 | `native/get_engine.sh` | Downloads [pkmn/engine](https://github.com/pkmn/engine) (MIT license), commit 0d7a6e3, and applies the patch |
@@ -65,6 +68,7 @@ for each point of experience since the lowest level the Pokemon can be caught at
     python3 sync_test.py 40 --switch 0.4     # switch Pokemon more often
     python3 session_test.py                  # running away, rematches, a slow AI, a noisy wire
     python3 box_test.py                      # a small party against the AI, random teams, watching on the Mac, trouble
+    python3 ui_test.py                       # the web page's program: battles, a pulled cable, bad requests
     cd sim && python3 suite.py               # trades still work
 
 The others need your own copy of the English Pokemon Red as `red.gb` and a save from it as `red.sav`, both in the main

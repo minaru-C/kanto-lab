@@ -130,7 +130,21 @@ Pin 4 is not used.
 
 ## Battle
 
-Choose who the Pico plays as. It remembers that, even without power:
+Choose who the Pico plays as, on a web page or in a terminal. The Pico remembers that, even without power.
+
+### On a web page
+
+    python3 kanto_lab_UI.py
+
+This opens Kanto Lab in your browser. Pick an opponent there, sit down at the table in the game, and watch the battle:
+both teams' HP, every choice, and afterwards how likely you were to win and where another choice was better. The page
+does what the commands below do, and you can make a team of your own there. It fits a small touchscreen too.
+
+The page runs on your computer, only your computer can open it, and it needs no internet. Only one program can use the
+Pico at a time, so stop `play.py` and the trade page first. Watching needs the engine built for your computer, see
+[battle/README.md](battle/README.md). Choosing an opponent does not, except for the difficulty Champion.
+
+### In a terminal
 
     python3 battle/play.py list                 # 16 trainers from the game, from your rival to the Champion
     python3 battle/play.py brock                # battle Brock, with his team from the game
@@ -141,13 +155,13 @@ Choose who the Pico plays as. It remembers that, even without power:
     python3 battle/play.py random --difficulty hard --size 3 --level 50     # three Pokemon at level 50
     python3 battle/play.py random --difficulty hard --store     # 1,000 teams on the Pico, see below
     python3 battle/play.py gauntlet             # Brock to the champion, one after the other, see below
-    python3 battle/play.py                      # your own team, TEAM at the top of that file
+    python3 battle/play.py                      # your own team, from the web page or TEAM at the top of battle/lab.py
 
 The Pico only gets Pokemon that you could have yourself in the English Red, Blue and Yellow. Every Pokemon has a
 level at which it can exist, and moves it can know by then from its level, TMs and HMs, together. So Brock's team
 cannot go below level 7, and at level 10 it is only a Geodude, because no Onix is that weak. Some that look wrong are
 right: someone in Cinnabar trades you an Electrode for a Raichu, at the level of your Raichu. If your own team has
-something these games cannot give, `play.py` says so, but you can battle with it.
+something these games cannot give, you are told so, but you can battle with it.
 
 `--difficulty` is for random teams. It sets how good the team is and how well the AI plays:
 
@@ -167,8 +181,8 @@ explains them.
 Strong teams come from what good players use in Pokemon Showdown's most played Gen 1 format, and which Pokemon they put
 together. For the best ones the AI plays each team against ten others in its head and keeps the one that does best.
 That one beats the others about 6 times in 10. It does not know your team when it chooses. All of this happens on your
-computer, so leave `play.py` running to get a new team after every battle, or store many teams on the Pico as below.
-`champion` also needs the engine built for your computer, see [battle/README.md](battle/README.md).
+computer, so leave `play.py` or the web page running to get a new team after every battle, or store many teams on the
+Pico as below. `champion` also needs the engine built for your computer, see [battle/README.md](battle/README.md).
 
 `--stats` changes how good the Pokemon themselves are:
 
@@ -214,9 +228,9 @@ get the newest month of Smogon's statistics first. That is worth it once or twic
 
 ## Look back at a battle
 
-If you leave `play.py` running, it shows both teams' HP every turn and saves each battle. That needs the engine
-built for your computer, see [battle/README.md](battle/README.md). When the battle is over, it shows how likely
-you were to win before each choice, and where another choice was better:
+If you leave the web page or `play.py` running, it shows both teams' HP every turn and saves each battle. That needs
+the engine built for your computer, see [battle/README.md](battle/README.md). When the battle is over, it shows how
+likely you were to win before each choice, and where another choice was better:
 
       7   63% [#############.......] GROWL, but SCRATCH was better: this left you 41%
 
@@ -231,7 +245,8 @@ The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform.
     python3 -m streamlit run mon_trade_UI.py
 
 Build a Pokemon on the page that opens and send it to the Pico, then choose TRADE CENTER in the game. The page shows
-what the Pico and the Game Boy are doing. Close `play.py` first, because only one program can use the Pico at a time.
+what the Pico and the Game Boy are doing. Stop `play.py` and `kanto_lab_UI.py` first, because only one program can use
+the Pico at a time.
 
 - **Trades are real: the Pokemon you give away is gone.** Try it with one you do not mind losing.
 - Unlike the teams for battles, this page does not check whether a Pokemon can really have the moves you give it.

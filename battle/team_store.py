@@ -52,8 +52,8 @@ def _test(job):
 
 def strongest(count, size, level, stats, show=print):
     """The best of many strong teams. All play against the same rivals, and the better ones again against others."""
-    import play                                 # it imports this file too
-    party = lambda team: party_of(play.build_team(team, stats=stats))
+    import lab                                  # it imports this file too
+    party = lambda team: party_of(lab.build_team(team, stats=stats))
     teams, start = different('strong', POOL * count, size, level), time.time()
     with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
         for keep, rivals in ROUNDS:
@@ -78,36 +78,36 @@ def make_all(kind, size, level, stats, count=None, show=print):
 
 def pack(teams, kind, stats, think=3000, name='RANDOM', r=random):
     """The file for the Pico."""
-    import play
-    base, ids, types = (play.table(f) for f in ('species_to_cr_type_growth_base_stats.json', 'species.json', 'type.json'))
+    import lab
+    base, ids, types = (lab.table(f) for f in ('species_to_cr_type_growth_base_stats.json', 'species.json', 'type.json'))
     rows, mons = {}, b''
     for team in teams:
         for who, _, moves in team:
             row = rows.setdefault(who, len(rows))
             _, dvs = quality(stats, who, 100, base[who][3], r)
             usual = SETS[showdown_id(who)]['level'] if kind == 'mixed' else 100
-            numbers = [play.MOVES[m]['id'] for m in moves] + [0] * (4 - len(moves))
+            numbers = [lab.MOVES[m]['id'] for m in moves] + [0] * (4 - len(moves))
             mons += bytes([row, *numbers, dvs[0] << 4 | dvs[1], dvs[2] << 4 | dvs[3], usual, earliest(who, tuple(moves))])
     table = b''
     for who in rows:
         rate, a, b, growth, stat = base[who]
         table += bytes([ids[who], types[a], types[b], rate, *(stat[k] for k in ('HP', 'Attack', 'Defense', 'Speed', 'Special')),
-                        GROWTH.index(growth), legal.lowest(who), *tb.get_mon_nickname(who, play.BYTES)])
+                        GROWTH.index(growth), legal.lowest(who), *tb.get_mon_nickname(who, lab.BYTES)])
     pps = bytearray(PPS)
-    for m in play.MOVES.values():
+    for m in lab.MOVES.values():
         if 0 < m['id'] < PPS:
             pps[m['id']] = m['max_pp']
     size = len(teams[0])
     assert all(len(team) == size for team in teams) and len(mons) == len(teams) * size * MON
     head = struct.pack(HEAD, b'KLT1', 0, len(teams), think, size, len(rows), TRAINING[stats],
-                       bytes(tb.get_TRAINER_name(name, play.BYTES)))
+                       bytes(tb.get_TRAINER_name(name, lab.BYTES)))
     rest = head[8:] + table + pps + mons
     return head[:4] + struct.pack('<I', binascii.crc32(rest)) + rest
 
 
 def gauntlet(level=None, skill=None, stats='trainer'):
     """The file with the trainers of the gauntlet. The same settings always give the same file."""
-    import play
+    import lab
     lowest = max(lowest_level(TRAINERS[name][1]) for name in GAUNTLET)
     if level and level < lowest:
         raise ValueError('the lowest level for the gauntlet is %d' % lowest)
@@ -116,7 +116,7 @@ def gauntlet(level=None, skill=None, stats='trainer'):
     for name in GAUNTLET:
         usual, team = TRAINERS[name]
         rest += struct.pack('<H', SKILLS[skill or usual])
-        rest += play.build_team(scaled(team, level) if level else team, name.upper(), stats)
+        rest += lab.build_team(scaled(team, level) if level else team, name.upper(), stats)
     random.setstate(before)
     head = struct.pack(gen1_gauntlet.HEAD, b'KLG1', 0, len(GAUNTLET), ELITE_FOUR)
     rest = head[8:] + rest

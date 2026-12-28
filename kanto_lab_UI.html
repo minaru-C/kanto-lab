@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanto Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2355566b'/%3E%3Crect x='3' y='3' width='10' height='8' fill='%23c9d3a4'/%3E%3Ccircle cx='11' cy='13.2' r='1.3' fill='%23c2367c'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #dcdad6; --card: #f6f5f2; --sunk: #eae8e4; --line: #c4c1bb; --ink: #23233b; --soft: #5a5a6e;
+  --main: #9c1f5d; --main-ink: #fff; --pick: #2f3483; --pick-back: #e0e1f3;
+  --good: #2c6b22; --bad: #a82a1c; --series: #4a50c4; --alarm: #b8321f;
+  --bezel: #55566b; --bezel-ink: #e4e4ee; --lcd: #c9d3a4; --lcd-ink: #1c2916;
+  --hp: #3a7a1c; --hp-half: #b06a00; --hp-low: #b8321f;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #17171c; --card: #26262e; --sunk: #1e1e25; --line: #41414d; --ink: #ecebf2; --soft: #a9a8b8;
+    --main: #b52c70; --pick: #b9bcf6; --pick-back: #34365c; --good: #8fce7c; --bad: #f2907f; --series: #7d84e8; --alarm: #f2705c;
+    --bezel: #3a3b4b;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+h1 { font: 700 19px/1.2 var(--mono); letter-spacing: -0.02em; }
+h2 { font-size: 20px; line-height: 1.3; }
+h3 { font-size: 16px; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--series); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.small { font-size: 14px; }
+.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stack { display: grid; gap: 16px; }
+.stack > *, .grid > * { min-width: 0; }
+
+header { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 12px 20px; }
+#status { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+#status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--alarm); flex: none; }
+#status.on::before { background: var(--good); }
+nav { display: flex; gap: 4px; margin-left: auto; background: var(--sunk); border-radius: 10px; padding: 4px; }
+nav button { border: 0; background: none; min-height: 40px; padding: 0 16px; border-radius: 7px; }
+nav button[aria-current] { background: var(--card); color: var(--pick); font-weight: 600; }
+main { max-width: 1080px; margin: 0 auto; padding: 4px 20px 32px; }
+.card { background: var(--card); border-radius: 14px; padding: 16px 18px; }
+.notice { background: var(--card); border-radius: 14px; padding: 14px 18px; border: 2px solid var(--alarm); }
+
+.do { background: var(--main); color: var(--main-ink); border: 0; border-radius: 24px; min-height: 48px; padding: 0 26px; font-weight: 600; }
+.do:hover { filter: brightness(1.1); }
+.other { background: none; border: 1px solid var(--line); border-radius: 24px; min-height: 44px; padding: 0 18px; }
+.other:hover { border-color: var(--ink); }
+.wrong { color: var(--bad); font-weight: 600; }
+.wrong:empty { display: none; }
+
+/* The battle, on a screen like the Game Boy's */
+.fight { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .fight { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .bezel { position: sticky; top: 12px; } }
+.bezel { background: var(--bezel); color: var(--bezel-ink); border-radius: 12px 12px 34px 12px; padding: 14px 18px 16px; }
+.bezel .top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding-bottom: 8px; }
+.lcd { background: var(--lcd); color: var(--lcd-ink); font: 15px/1.35 var(--mono); padding: 14px; border-radius: 3px; display: grid; gap: 14px; }
+.mon { width: min(100%, 330px); }
+.mon.you { justify-self: end; }
+.mon .name { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 17px; }
+.mon .name span:first-child { overflow-wrap: anywhere; }
+.bar { height: 10px; border: 2px solid var(--lcd-ink); border-radius: 6px; background: #e6ecd0; overflow: hidden; margin: 3px 0; }
+.bar i { display: block; height: 100%; background: var(--hp); transition: width .6s; }
+.bar i.half { background: var(--hp-half); }
+.bar i.low { background: var(--hp-low); }
+.mon .under { display: flex; justify-content: space-between; gap: 8px; }
+.balls { display: flex; gap: 4px; align-items: center; }
+.balls i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--lcd-ink); background: var(--lcd-ink); }
+.balls i.out { background: none; opacity: .55; }
+.said { border: 3px double var(--lcd-ink); border-radius: 4px; padding: 7px 10px; min-height: 58px; }
+.steps { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 12px; font-size: 14px; }
+.steps button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--main); color: var(--main-ink); font-size: 18px; }
+.steps span { min-width: 9em; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+
+.path { display: flex; gap: 4px; }
+.path i { flex: 1; height: 12px; border-radius: 3px; background: var(--sunk); border: 1px solid var(--line); }
+.path i.done { background: var(--hp); border-color: var(--hp); }
+.path i.next { border: 2px solid var(--ink); }
+.path i.four { margin-left: 8px; }
+
+/* Looking back */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: pointer; }
+.chart text { fill: var(--soft); font-size: 12px; }
+.chart text.end { fill: var(--ink); font-weight: 600; font-size: 13px; }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--card); border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.35; max-width: 220px; }
+.tip b { font-size: 15px; }
+.choices { width: 100%; border-collapse: collapse; font-size: 15px; }
+.choices th { text-align: left; font-weight: 400; color: var(--soft); font-size: 13px; padding: 0 8px 4px 0; }
+.choices td { border-top: 1px solid var(--line); padding: 7px 8px 7px 0; vertical-align: top; }
+.choices td:nth-child(-n+2), .choices th:nth-child(-n+2) { font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; padding-right: 14px; }
+.choices tbody tr { cursor: pointer; }
+.choices tbody tr:hover, .choices tr.here { background: var(--sunk); }
+.choices td:first-child, .choices th:first-child { padding-left: 8px; }
+.choices .better { color: var(--bad); }
+.log { list-style: none; font-size: 15px; }
+.log li { border-top: 1px solid var(--line); padding: 7px 0; display: grid; grid-template-columns: 2.4em minmax(0, 1fr); }
+.log li:first-child { border-top: 0; }
+.log span { color: var(--soft); font-variant-numeric: tabular-nums; }
+.won { color: var(--good); }
+.lost { color: var(--bad); }
+.news { list-style: none; font-size: 14px; }
+.news li { padding: 5px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-line; }
+.news li:first-child { border-top: 0; }
+.news time { color: var(--soft); margin-right: 8px; font-variant-numeric: tabular-nums; }
+
+/* Choosing */
+.pick { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.kinds { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.kinds button { border: 0; background: none; border-radius: 9px; min-height: 44px; padding: 0 14px; text-align: left; white-space: nowrap; }
+.kinds button:hover { background: var(--sunk); }
+.kinds button[aria-current] { background: var(--card); color: var(--pick); font-weight: 600; }
+@media (min-width: 760px) { .pick { grid-template-columns: 170px minmax(0, 1fr); } .kinds { flex-direction: column; } }
+.grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); }
+.grid.difficulty { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.tile { display: block; position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.tile:hover { border-color: var(--ink); }
+.tile input { position: absolute; opacity: 0; }
+.tile:has(input:checked) { border-color: var(--pick); background: var(--pick-back); box-shadow: inset 0 0 0 1px var(--pick); }
+.tile:has(input:focus-visible) { outline: 3px solid var(--series); outline-offset: 2px; }
+.tile b { display: flex; justify-content: space-between; gap: 8px; }
+.tile b span { font-weight: 400; font-size: 14px; color: var(--soft); }
+.fields { display: grid; gap: 14px 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.field { display: grid; gap: 4px; align-content: start; }
+.field > label, .field > .label { font-size: 14px; color: var(--soft); }
+select, input[type=text], input[type=number] { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); padding: 0 10px; }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.step button { border: 1px solid var(--line); background: var(--sunk); font-size: 20px; min-height: 44px; }
+.step button:first-child { border-radius: 9px 0 0 9px; border-right: 0; }
+.step button:last-child { border-radius: 0 9px 9px 0; border-left: 0; }
+.step input { border-radius: 0; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.step input::-webkit-inner-spin-button { display: none; }
+.check { display: flex; gap: 10px; align-items: flex-start; min-height: 32px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--pick); flex: none; }
+.go { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); margin: 0 -18px -16px; padding: 12px 18px; border-radius: 0 0 14px 14px; z-index: 1; }
+.mate { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.mate .field:first-child { grid-column: span 2; }
+.mate .field.off { align-self: end; }
+@media (min-width: 640px) { .mate { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.battles { list-style: none; }
+.battles button { width: 100%; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 12px 4px; min-height: 48px; }
+.battles li:first-child button { border-top: 0; }
+.battles button:hover { background: var(--sunk); }
+.battles b { min-width: 8.5em; }
+.battles .when { margin-left: auto; }
+
+@media (max-width: 600px) {
+  header { padding: 8px 12px; }
+  nav { width: 100%; }
+  nav button { flex: 1; padding: 0 6px; }
+  main { padding: 4px 12px 24px; }
+}
+/* A small screen on the box itself */
+@media (max-height: 400px) {
+  header { padding: 4px 10px; flex-wrap: nowrap; font-size: 15px; }
+  h1 { font-size: 15px; white-space: nowrap; }
+  #status { font-size: 13px; line-height: 1.2; }
+  nav { width: auto; padding: 2px; }
+  nav button { padding: 0 10px; white-space: nowrap; }
+  main { padding-top: 0; }
+  .go { padding: 6px 18px; }
+  .do { min-height: 44px; }
+  .bezel { padding: 8px 12px; border-bottom-right-radius: 22px; }
+  .bezel .top { padding-bottom: 4px; }
+  .lcd { padding: 8px 10px; gap: 6px; font-size: 14px; }
+  .said { min-height: 0; padding: 4px 8px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kanto Lab</h1>
+  <span id="status" role="status">Starting</span>
+  <nav aria-label="Pages">
+    <button data-page="battle">Battle</button>
+    <button data-page="choose">Opponent</button>
+    <button data-page="past">Past battles</button>
+  </nav>
+</header>
+<main>
+  <section id="battle" class="stack" aria-label="Battle">
+    <div id="trouble" class="notice" hidden></div>
+    <div id="opponent" class="card stack"></div>
+    <div id="live"></div>
+    <div id="news" class="card" hidden></div>
+  </section>
+  <section id="choose" class="pick" aria-label="Choose an opponent" hidden>
+    <div class="kinds" id="kinds"></div>
+    <form id="form" class="card stack" novalidate></form>
+  </section>
+  <section id="past" class="stack" aria-label="Past battles" hidden></section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// Everything the page shows goes through here as text, never as HTML: names come from other people's games
+function el(tag, props, ...children) {
+  const e = document.createElement(tag);
+  for (const [name, value] of Object.entries(props || {})) {
+    if (name === 'class') e.className = value;
+    else if (name.startsWith('on')) e.addEventListener(name.slice(2), value);
+    else if (name in e && typeof value !== 'string') e[name] = value;
+    else if (value !== null) e.setAttribute(name, value);
+  }
+  e.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+  return e;
+}
+function svg(tag, props, ...children) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(props || {})) e.setAttribute(name, value);
+  e.append(...children);
+  return e;
+}
+const words = name => name.replaceAll('_', ' ');
+const title = name => name === 'lt.surge' ? 'Lt. Surge' : name === 'bugcatcher' ? 'Bug Catcher' : name[0].toUpperCase() + name.slice(1);
+const mons = team => team.map(([name, level]) => (words(name) + ' ' + level).replaceAll(' ', '\u00a0')).join(', ');
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const RESULTS = {'you win': ['You won', 'won'], 'you lose': ['You lost', 'lost'], 'you ran': ['You ran', 'lost'], 'the AI ran': ['The Pico ran', ''],
+                 'both teams fainted': ['Both teams fainted', 'lost'], 'unfinished': ['Not finished', ''], 'cut off': ['Cut off before the end', '']};
+const when = id => {
+  const [y, m, d, h, min] = id.split(/\D/).map(Number);
+  return new Date(y, m - 1, d, h, min).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+};
+
+async function get(path) {
+  const answer = await fetch(path), found = await answer.json();
+  if (!answer.ok) throw new Error(found.error);
+  return found;
+}
+async function post(path, data) {
+  const answer = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+  const found = await answer.json();
+  if (!answer.ok) throw new Error(found.error);
+}
+const explain = e => e instanceof TypeError ? 'Kanto Lab is not running. Start kanto_lab_UI.py again.' : e.message[0].toUpperCase() + e.message.slice(1).replace(/\.?$/, '.');
+
+// ---- A battle: the screen, the chart and the choices. The same for the one going on and for the old ones ----
+
+function battleView() {
+  const mon = side => {
+    const p = {name: el('span'), level: el('span'), fill: el('i'), hp: el('span'), status: el('span'), balls: el('span', {class: 'balls'})};
+    p.box = el('div', {class: 'mon ' + side}, el('div', {class: 'name'}, p.name, p.level), el('div', {class: 'bar', 'aria-hidden': 'true'}, p.fill),
+               el('div', {class: 'under'}, p.hp, p.status, p.balls));
+    return p;
+  };
+  const them = mon('them'), you = mon('you'), said = el('div', {class: 'said'}), who = el('span'), where = el('span'), spot = el('span', {'aria-live': 'polite'});
+  const steps = el('div', {class: 'steps'}, el('button', {type: 'button', 'aria-label': 'One choice back', onclick: () => go(at - 1)}, '◀'), spot,
+                   el('button', {type: 'button', 'aria-label': 'One choice on', onclick: () => go(at + 1)}, '▶'));
+  const back = el('div', {class: 'card stack'});
+  const root = el('div', {class: 'fight'}, el('div', {class: 'bezel'}, el('div', {class: 'top'}, who, where), el('div', {class: 'lcd'}, them.box, you.box, said), steps), back);
+  let battle, at = 0, mark = () => {};
+
+  function fill(p, fighter, left) {
+    p.name.textContent = fighter.name; p.level.textContent = 'L' + fighter.level;
+    p.fill.style.width = 100 * fighter.hp / fighter.full + '%';
+    p.fill.className = fighter.hp * 5 <= fighter.full ? 'low' : fighter.hp * 2 <= fighter.full ? 'half' : '';
+    p.hp.textContent = 'HP ' + fighter.hp + '/' + fighter.full; p.status.textContent = fighter.hp ? fighter.status : 'fainted';
+    p.balls.replaceChildren(...left.map(ok => el('i', {class: ok ? '' : 'out'})));
+    p.balls.setAttribute('aria-label', plural(left.filter(ok => ok).length, 'Pokemon').replace(/s$/, '') + ' left'); p.balls.setAttribute('role', 'img');
+  }
+  const told = turn => turn.did.map((did, i) => did && (i ? battle.opponent : 'You') + ': ' + did.replace('chooses ', '').replace('has no choice', 'no choice')).filter(Boolean);
+  function go(n) {
+    at = Math.max(0, Math.min(n, battle.turns.length - 1));
+    const turn = battle.turns[at];
+    fill(you, turn.out[0], turn.left[0]); fill(them, turn.out[1], turn.left[1]);
+    said.replaceChildren(...(at ? told(turn) : ['The battle begins.']).map(line => el('div', null, line)));
+    who.textContent = battle.you + ' against ' + battle.opponent;
+    where.textContent = battle.over ? RESULTS[battle.result][0] : 'choice ' + (battle.turns.length);
+    spot.textContent = at ? 'Choice ' + at + ' of ' + (battle.turns.length - 1) : 'The beginning';
+    mark(at);
+  }
+  function show(now, review) {
+    const follow = !battle || battle.id !== now.id || at === battle.turns.length - 1 || !now.over;
+    battle = now;
+    steps.hidden = !now.over || now.turns.length < 2;
+    back.hidden = !now.over && now.turns.length < 2;
+    if (now.over) mark = lookBack(back, now, review, go);
+    else {
+      mark = () => {};
+      back.replaceChildren(el('ol', {class: 'log'}, now.turns.slice(1).map((turn, i) => el('li', null, el('span', null, i + 1), el('div', null, told(turn).map(line => el('div', null, line))))).reverse()));
+    }
+    go(follow ? now.turns.length - 1 : at);
+  }
+  return {root, show};
+}
+
+function lookBack(card, battle, review, go) {
+  const [text, kind] = RESULTS[battle.result];
+  const parts = [el('h2', {class: kind}, text), ...battle.notes.map(note => el('p', {class: 'small soft'}, 'Your team is not possible with Gen 1 games alone: ' + note + '.'))];
+  let mark = () => {};
+  if (!review) parts.push(el('p', {class: 'soft'}, battle.result === 'cut off' ? 'The Pico was unplugged or lost the Game Boy, so this battle has no winner.' : 'The AI is looking back at your choices.'));
+  else if (!review.choices.length) parts.push(el('p', {class: 'soft'}, 'There was nothing for you to choose in this battle.'));
+  else {
+    const costly = review.choices.filter(c => c.mistake), worst = costly.reduce((a, b) => a && a.before - a.left >= b.before - b.left ? a : b, null);
+    parts.push(el('p', null, costly.length ? plural(costly.length, 'choice') + ' of ' + review.choices.length + ' cost you 5 points or more. The most expensive was number ' + worst.number + '.'
+      : review.ran === null ? 'No choice cost you 5 points or more. Well played!' : '',
+      review.ran !== null ? ' You ran when you had a ' + Math.round(review.ran) + '% chance to win.' : '',
+      review.luck !== null ? ' Luck and ' + battle.opponent + '\'s choices were worth ' + Math.round(Math.abs(review.luck)) + ' points ' + (review.luck >= 0 ? 'for' : 'against') + ' you.' : ''));
+    const [chart, move] = drawChart(review.choices, go);
+    parts.push(chart);
+    const rows = review.choices.map(c => el('tr', {onclick: () => go(c.number)}, el('td', null, c.number), el('td', null, Math.round(c.before) + '%'),
+      el('td', null, c.chosen, c.mistake && el('div', {class: 'better'}, '▲ ' + c.best + ' was better. This left you ' + Math.round(c.left) + '%.'))));
+    parts.push(el('table', {class: 'choices'}, el('thead', null, el('tr', null, el('th', null, 'Choice'), el('th', null, 'Chance'), el('th', null, 'What you did'))), el('tbody', null, rows)));
+    mark = n => { move(n); rows.forEach((row, i) => row.classList.toggle('here', review.choices[i].number === n)); };
+  }
+  card.replaceChildren(...parts);
+  return mark;
+}
+
+function drawChart(choices, go) {
+  const W = 480, H = 190, L = 40, R = 46, T = 14, B = 26;
+  const first = choices[0].number, last = choices[choices.length - 1].number;
+  const x = n => last === first ? (L + W - R) / 2 : L + (n - first) * (W - L - R) / (last - first), y = v => T + (100 - v) * (H - T - B) / 100;
+  const s = svg('svg', {viewBox: '0 0 ' + W + ' ' + H, tabindex: 0, role: 'img',
+    'aria-label': 'Your chance to win before each choice, from ' + Math.round(choices[0].before) + '% to ' + Math.round(choices[choices.length - 1].before) + '%. The table below has every number. Use the arrow keys to go through the battle.'});
+  for (const v of [0, 100]) s.append(svg('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)'}));
+  s.append(svg('line', {x1: L, x2: W - R, y1: y(50), y2: y(50), stroke: 'var(--soft)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}));
+  for (const v of [0, 50, 100]) s.append(svg('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, v + '%'));
+  const every = Math.max(1, Math.ceil((last - first) / 8));
+  for (let n = first; n <= last; n += every) s.append(svg('text', {x: x(n), y: H - 6, 'text-anchor': 'middle'}, n));
+  const here = svg('line', {y1: T, y2: H - B, stroke: 'var(--ink)', visibility: 'hidden'});
+  s.append(here, svg('polyline', {points: choices.map(c => x(c.number) + ',' + y(c.before)).join(' '), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+  for (const c of choices) {
+    const cx = x(c.number), cy = y(c.before);
+    s.append(c.mistake ? svg('path', {d: `M${cx} ${cy - 7}l7 12h-14z`, fill: 'var(--alarm)', stroke: 'var(--card)', 'stroke-width': 2, 'paint-order': 'stroke'})
+                       : svg('circle', {cx, cy, r: 4, fill: 'var(--series)', stroke: 'var(--card)', 'stroke-width': 2, 'paint-order': 'stroke'}));
+  }
+  const end = choices[choices.length - 1];
+  s.append(svg('text', {class: 'end', x: x(end.number) + 10, y: y(end.before) + 5}, Math.round(end.before) + '%'));
+  const tip = el('div', {class: 'tip', hidden: true});
+  const legend = el('p', {class: 'small soft'}, 'Your chance to win before each choice, as the AI sees it.', choices.some(c => c.mistake) && el('span', null, ' ▲ Another choice was clearly better.'));
+  const chart = el('div', {class: 'chart'}, legend, el('div', {class: 'chart'}, s, tip));
+  function point(c) {
+    tip.hidden = !c;
+    here.setAttribute('visibility', c ? 'visible' : 'hidden');
+    if (!c) return;
+    here.setAttribute('x1', x(c.number)); here.setAttribute('x2', x(c.number));
+    tip.replaceChildren(el('b', null, Math.round(c.before) + '%'), ' before choice ' + c.number, el('div', null, c.chosen), c.mistake && el('div', null, c.best + ' was better'));
+    const share = x(c.number) / W, right = share > 0.55;
+    tip.style.left = right ? '' : 100 * share + 2 + '%'; tip.style.right = right ? 100 * (1 - share) + 2 + '%' : '';
+  }
+  const nearest = e => {
+    const box = s.getBoundingClientRect(), px = (e.clientX - box.left) * W / box.width;
+    return choices.reduce((a, b) => Math.abs(x(b.number) - px) < Math.abs(x(a.number) - px) ? b : a);
+  };
+  let spot = -1;
+  s.addEventListener('pointermove', e => point(nearest(e)));
+  s.addEventListener('pointerleave', () => point(null));
+  s.addEventListener('click', e => go(nearest(e).number));
+  s.addEventListener('blur', () => point(null));
+  s.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    spot = Math.max(0, Math.min(choices.length - 1, spot + (e.key === 'ArrowRight' ? 1 : -1)));
+    go(choices[spot].number); point(choices[spot]);
+  });
+  return [chart, n => {
+    const c = choices.find(c => c.number === n);
+    here.setAttribute('visibility', c ? 'visible' : 'hidden');
+    if (c) { here.setAttribute('x1', x(n)); here.setAttribute('x2', x(n)); spot = choices.indexOf(c); }
+  }];
+}
+
+// ---- The first page: what is going on ----
+
+let state = {version: -1}, options = null, live = null;
+const drawn = {};
+function part(id, data, draw) {              // draw it again only if something in it has changed
+  const now = JSON.stringify(data);
+  if (drawn[id] !== now) { drawn[id] = now; draw(); }
+}
+const pips = place => el('div', {class: 'path', role: 'img', 'aria-label': place.at + ' of ' + place.count + ' beaten'},
+  Array.from({length: place.count}, (_, i) => el('i', {class: (i < place.at ? 'done ' : i === place.at ? 'next ' : '') + (i === options.four ? 'four' : '')})));
+
+function drawState() {
+  const s = state, status = $('status'), on = s.connected;
+  status.className = on ? 'on' : '';
+  const news = !on ? 'Pico not connected' : s.working ? 'Working' : s.going ? 'Battle going on' : 'Pico connected';
+  if (status.textContent !== news) status.textContent = news;
+  part('trouble', [on, s.problem, s.watching], () => {
+    $('trouble').hidden = on && s.watching;
+    $('trouble').replaceChildren(...(on ? [el('p', null, 'You can choose opponents, but to watch battles here you first have to build the engine for this computer. battle/README.md says how.')]
+      : [el('h3', null, s.problem ? s.problem[0].toUpperCase() + s.problem.slice(1) + '.' : 'Looking for the Pico.'),
+         el('p', {class: 'soft'}, 'It has to be plugged in to this computer, and only one program can use it at a time. If play.py or the trade page is running, stop that one. This page keeps trying.')]));
+  });
+  part('opponent', [on, s.opponent, s.gauntlet, s.waiting, s.working, s.going, s.battle && s.battle.over, !!options], () => options && drawOpponent(s));
+  part('live', [s.battle, s.review], () => {
+    if (!s.battle) return;
+    if (!live) { live = battleView(); $('live').append(live.root); }
+    live.show(s.battle, s.review);
+  });
+  part('news', s.messages, () => {
+    const messages = s.messages.filter(([, text]) => !text.startsWith('Gauntlet:'));
+    $('news').hidden = !messages.length;
+    $('news').replaceChildren(el('ul', {class: 'news'}, messages.slice(-6).reverse().map(([time, text]) => el('li', null, el('time', null, time), text))));
+  });
+}
+
+function drawOpponent(s) {
+  const place = s.gauntlet && s.gauntlet.on ? s.gauntlet : null, who = s.opponent, parts = [];
+  const change = el('button', {type: 'button', class: who ? 'other' : 'do', onclick: () => open('choose')}, who ? 'Change opponent' : 'Choose an opponent');
+  $('opponent').hidden = s.going && !s.waiting && !!s.battle && !s.battle.over;
+  if (s.waiting) {
+    const name = s.waiting === 'GAUNTLET' ? 'The gauntlet' : s.waiting === 'RANDOM' ? 'A random team' : s.waiting === 'STORED' ? 'Your stored teams' : s.waiting;
+    parts.push(el('h2', null, name === 'the next opponent' ? 'The next opponent is waiting' : name + ' comes next'.replace('comes', s.waiting === 'STORED' ? 'come' : 'comes')),
+      el('p', {class: 'soft'}, !s.connected ? 'As soon as the Pico is connected.' : s.working ? 'It is being put on the Pico.' : 'As soon as this battle is over.'));
+  } else if (who) {
+    const against = who.name === 'RANDOM' ? 'A random team' : who.name;
+    parts.push(el('div', {class: 'row'}, el('h2', null, against), el('span', {class: 'soft'}, who.team ? mons(who.team) : plural(who.size, 'Pokemon').replace(/s$/, '') + ', a surprise until you see them')));
+    if (place) parts.push(pips(place), el('p', {class: 'small soft'}, 'Gauntlet: ' + place.at + ' of ' + place.count + ' beaten, ' + place.lost + ' lost' + (place.done ? ', finished ' + plural(place.done, 'time') + ' before' : '') + '.'));
+    if (s.connected && !s.going) parts.push(el('p', null, 'On the Game Boy, talk to the Cable Club attendant, choose COLOSSEUM, and sit down at the table.'));
+  } else parts.push(el('h2', null, s.connected ? 'The Pico has no opponent yet' : 'Who do you want to battle?'));
+  $('opponent').replaceChildren(...parts, el('div', null, change));
+}
+
+async function listen() {
+  for (;;) {
+    try {
+      state = await get('/state?seen=' + state.version);
+      if (!options) options = await get('/options');
+      drawState();
+    } catch (e) {
+      state = {...state, version: -1, connected: false};
+      $('status').className = ''; $('status').textContent = 'Kanto Lab is not running';
+      $('trouble').hidden = false; $('opponent').hidden = true;
+      $('trouble').replaceChildren(el('h3', null, e instanceof TypeError ? 'Kanto Lab is not running.' : explain(e)),
+        el('p', {class: 'soft'}, 'Start it again in a terminal with python3 kanto_lab_UI.py, and this page goes on by itself. The Pico plays without it too.'));
+      delete drawn.trouble; delete drawn.opponent;
+      await new Promise(done => setTimeout(done, 1500));
+    }
+  }
+}
+
+// ---- Choosing an opponent ----
+
+const KINDS = {gauntlet: 'Gauntlet', trainers: 'Trainers', random: 'Random teams', stored: 'Stored teams', own: 'Your own team'};
+let kind = 'gauntlet', number = 0;
+
+function field(label, input, note) {
+  const id = 'f' + ++number, named = input.matches('select, input') ? input : input.querySelector('input');
+  named.id = id;
+  return el('div', {class: 'field'}, el('label', {for: id}, label), input, note && el('span', {class: 'small soft'}, note));
+}
+function choice(list, value) {               // list: [[value, text], ...]
+  const s = el('select', null, list.map(([v, text]) => el('option', {value: v}, text)));
+  s.value = value;
+  return s;
+}
+function stepper(value, min, max, empty, changed = () => {}) {    // empty: what no number means, or nothing if there has to be one
+  const input = el('input', {type: 'number', min: '' + min, max: '' + max, placeholder: empty || '', inputmode: 'numeric', onchange: () => { if (input.value) set(+input.value); else if (!empty) set(value); changed(); }});
+  const set = n => { input.value = Math.max(+input.min, Math.min(+input.max, Math.round(n))); };
+  const start = () => empty ? Math.max(+input.min, Math.min(50, +input.max)) : value;
+  const button = (sign, name) => {
+    let timer;
+    const step = () => { if (input.value === '') set(start()); else if (empty && +input.value + sign < +input.min) input.value = ''; else set(+input.value + sign); };
+    const stop = () => { if (timer) { clearTimeout(timer); timer = null; changed(); } };
+    const again = wait => { timer = setTimeout(() => { step(); again(70); }, wait); };
+    return el('button', {type: 'button', 'aria-label': name, onpointerdown: e => { if (!e.button) { step(); again(450); } }, onpointerup: stop, onpointerleave: stop, onpointercancel: stop,
+      onclick: e => { if (!e.detail) { step(); changed(); } }}, sign < 0 ? '−' : '+');      // a click without a pointer is the keyboard
+  };
+  const root = el('div', {class: 'step'}, button(-1, 'Less'), input, button(1, 'More'));
+  if (value !== null) set(value);
+  root.get = () => input.value === '' ? null : +input.value;
+  root.limit = lowest => { input.min = lowest; if (input.value && +input.value < lowest) set(lowest); };
+  return root;
+}
+const skills = first => choice([['', first], ...options.skills.map(s => [s, title(s)])], '');
+const qualities = () => choice(Object.entries(options.stats).map(([name, what]) => [name, title(name) + ': ' + what]), 'trainer');
+
+function tiles(name, list, value, changed) { // list: [[value, title, detail, text], ...]
+  return el('div', {class: 'grid ' + name, role: 'radiogroup'}, list.map(([v, head, side, text]) => el('label', {class: 'tile'},
+    el('input', {type: 'radio', name, value: v, checked: v === value, onchange: () => changed(v)}), el('b', null, head, el('span', null, side)), el('span', {class: 'small soft'}, text))));
+}
+function submit(text, make, extra) {         // the button at the end. make() returns what to send, or null
+  const wrong = el('p', {class: 'wrong', role: 'alert'}), button = el('button', {type: 'submit', class: 'do'}, text);
+  const send = async make => {
+    wrong.textContent = '';
+    try {
+      const data = await make();
+      await post('/choose', data);
+      open('battle');
+    } catch (e) { wrong.textContent = explain(e); }
+  };
+  $('form').onsubmit = e => { e.preventDefault(); send(make); };
+  const bar = el('div', {class: 'go stack'}, wrong, el('div', {class: 'row'}, button, extra && extra(send)));
+  bar.name = text => { button.textContent = text; };
+  return bar;
+}
+
+const FORMS = {
+  gauntlet() {
+    const place = state.gauntlet, level = stepper(null, 37, 100, 'As in the game'), skill = skills('As in the game'), stats = qualities();
+    const fields = el('div', {class: 'fields', hidden: true}, field('Level of their strongest Pokemon', level), field('How far the AI thinks', skill), field('How good their Pokemon are', stats));
+    level.limit(Math.max(...options.trainers.filter(t => options.gauntlet.includes(t.id)).map(t => t.lowest)));
+    const change = el('input', {type: 'checkbox', onchange: () => { fields.hidden = !change.checked; }});
+    const begun = place && (place.at || place.lost);
+    const settings = () => ({opponent: 'gauntlet', ...(change.checked ? {level: level.get(), skill: skill.value || null, stats: stats.value} : {})});
+    const sure = send => {
+      if (!begun) return null;
+      const ask = el('div', {class: 'row', hidden: true}, el('span', null, 'You lose your place at ' + title(options.gauntlet[place.at]) + '.'),
+        el('button', {type: 'button', class: 'other', onclick: () => send(() => ({...settings(), restart: true}))}, 'Yes, start again'),
+        el('button', {type: 'button', class: 'other', onclick: () => { ask.hidden = true; first.hidden = false; }}, 'No'));
+      const first = el('button', {type: 'button', class: 'other', onclick: () => { ask.hidden = false; first.hidden = true; }}, 'Start again from Brock');
+      return [first, ask];
+    };
+    return [el('h2', null, 'Gauntlet'), el('p', null, 'Every gym leader, the Elite Four and the Champion, one after the other. The Pico remembers how far you are, also without this computer. Lose to one of the last five, and you start again at Lorelei.'),
+      place && pips(place), place && el('p', {class: 'soft'}, place.at + ' of ' + place.count + ' beaten, ' + place.lost + ' lost. Next is ' + title(options.gauntlet[place.at]) + '.'),
+      el('label', {class: 'check'}, change, el('span', null, begun ? 'Change their level or skill, and keep my place' : 'Change their level or skill')), fields,
+      submit(begun ? 'Go on with the gauntlet' : 'Start the gauntlet', settings, sure)];
+  },
+  trainers() {
+    let who = options.trainers.find(t => t.id === 'brock');
+    const level = stepper(null, who.lowest, 100, 'As in the game'), skill = skills('As in the game'), stats = qualities();
+    const pick = id => { who = options.trainers.find(t => t.id === id); level.limit(who.lowest); go.name('Battle ' + title(id)); };
+    const go = submit('', () => ({opponent: who.id, level: level.get(), skill: skill.value || null, stats: stats.value}));
+    pick(who.id);
+    return [el('h2', null, 'Trainers from the game'), tiles('trainer', options.trainers.map(t => [t.id, title(t.id), title(t.skill), mons(t.team)]), who.id, pick),
+      el('div', {class: 'fields'}, field('Level of the strongest Pokemon', level), field('How far the AI thinks', skill), field('How good the Pokemon are', stats)), go];
+  },
+  random() {
+    let how = 'normal';
+    const level = stepper(options.last.level, 2, 100), size = stepper(options.last.size, 1, 6), skill = skills('As the difficulty says'), stats = qualities();
+    const team = choice([['', 'As the difficulty says'], ...Object.entries(options.teams).map(([name, what]) => [name, title(name) + ': ' + what])], '');
+    const store = el('input', {type: 'checkbox', onchange: () => { more.hidden = !store.checked; }}), latest = el('input', {type: 'checkbox'});
+    const more = el('div', {class: 'stack', hidden: true}, el('p', {class: 'small soft'}, 'This makes ' + options.store[0].toLocaleString() + ' teams (' + options.store[1] + ' for Champion, which takes some minutes) and replaces the ones that are stored now. Copying them takes about half a minute.'),
+      el('label', {class: 'check'}, latest, el('span', null, 'First get this month\'s statistics about good teams from the internet')));
+    return [el('h2', null, 'Random teams'), el('p', null, 'A new team for every battle.'),
+      tiles('difficulty', Object.keys(options.difficulties).map(d => [d, title(d), '', 'A strong player wins ' + options.wins[d] + ' of 100']), how, d => { how = d; }),
+      el('div', {class: 'fields'}, field('Level', level, 'That of your own strongest Pokemon is fair'), field('How many Pokemon', size)),
+      el('details', null, el('summary', null, 'More settings'), el('div', {class: 'fields', style: 'padding-top: 12px'}, field('Team', team), field('How far the AI thinks', skill), field('How good the Pokemon are', stats))),
+      el('label', {class: 'check'}, store, el('span', null, 'Keep many teams on the Pico, so it brings a new one to every battle without this computer')), more,
+      submit('Battle a random team', () => ({opponent: 'random', difficulty: how, level: level.get(), size: size.get(), team: team.value || null, skill: skill.value || null, stats: stats.value,
+        ...(store.checked ? {store: 0, latest: latest.checked} : {})}))];
+  },
+  stored() {
+    const level = stepper(null, 2, 100, 'Like yours last time'), size = stepper(null, 1, 6, 'As many as you had'), skill = skills('As when they were made');
+    return [el('h2', null, 'Stored teams'), el('p', null, 'Go back to the random teams that are kept on the Pico. It brings a new one to every battle, with or without this computer.'),
+      el('div', {class: 'fields'}, field('Level', level), field('How many Pokemon', size), field('How far the AI thinks', skill)),
+      submit('Battle the stored teams', () => ({opponent: 'stored', level: level.get(), size: size.get(), skill: skill.value || null}))];
+  },
+  own() {
+    const name = el('input', {type: 'text', maxlength: '10', value: options.own.name, autocomplete: 'off', spellcheck: 'false'});
+    const skill = skills('Expert'), stats = qualities(), list = el('div', {class: 'stack'}), team = [];
+    const add = el('button', {type: 'button', class: 'other', onclick: () => mate('Pikachu', Math.max(...team.map(m => m.level.get()), 5))}, 'Add a Pokemon');
+    const count = () => { add.hidden = team.length > 5; for (const m of team) m.remove.hidden = team.length < 2; };
+    function mate(who, at, known) {
+      const m = {who: choice(options.pokemon.map(([p]) => [p, words(p)]), who)};
+      const lowest = () => options.pokemon.find(([p]) => p === m.who.value)[1];
+      m.level = stepper(at, lowest(), 100, '', () => learn());
+      m.moves = Array.from({length: 4}, () => choice([['', 'None']], ''));
+      m.remove = el('button', {type: 'button', class: 'other', onclick: () => { team.splice(team.indexOf(m), 1); m.box.remove(); count(); }}, 'Remove');
+      async function learn(keep) {           // which moves can it know now?
+        keep = keep || m.moves.map(s => s.value).filter(Boolean);
+        const asked = m.who.value + m.level.get(), [can, usual] = await get('/moves?' + new URLSearchParams({pokemon: m.who.value, level: m.level.get()}));
+        if (asked !== m.who.value + m.level.get()) return;
+        keep = keep.filter(k => can.includes(k));
+        const now = keep.length ? keep : usual;
+        m.moves.forEach((s, i) => { s.replaceChildren(el('option', {value: ''}, 'None'), ...can.map(k => el('option', {value: k}, words(k)))); s.value = now[i] || ''; });
+      }
+      m.who.addEventListener('change', () => { m.level.limit(lowest()); learn([]); });
+      m.box = el('div', {class: 'mate'}, field('Pokemon', m.who), field('Level', m.level), el('div', {class: 'field off'}, m.remove), ...m.moves.map((s, i) => field('Move ' + (i + 1), s)));
+      team.push(m); list.append(m.box); count();
+      learn(known).catch(() => {});
+    }
+    options.own.team.forEach(([who, level, known]) => mate(who, level, known));
+    return [el('h2', null, 'Your own team'), el('p', null, 'The Pico battles you with this team. It only takes Pokemon that are possible in Red, Blue and Yellow.'),
+      el('div', {class: 'fields'}, field('Trainer name', name), field('How far the AI thinks', skill), field('How good the Pokemon are', stats)), list, el('div', null, add),
+      submit('Save and battle this team', async () => {
+        const mine = {name: name.value.trim(), team: team.map(m => [m.who.value, m.level.get(), m.moves.map(s => s.value).filter(Boolean)])};
+        await post('/own', mine);
+        options.own = mine;
+        return {opponent: null, skill: skill.value || null, stats: stats.value};
+      })];
+  },
+};
+
+function drawForm() {
+  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, text]) => el('button', {type: 'button', ...(k === kind ? {'aria-current': 'true'} : {}), onclick: () => { kind = k; drawForm(); }}, text)));
+  $('kinds').querySelector('[aria-current]').scrollIntoView({block: 'nearest', inline: 'center'});
+  $('form').replaceChildren(...FORMS[kind]().flat().filter(Boolean));
+}
+
+// ---- Past battles ----
+
+async function drawPast(id) {
+  const page = $('past');
+  try {
+    if (id) {
+      const battle = await get('/battle?' + new URLSearchParams({id})), view = battleView();
+      page.replaceChildren(el('div', {class: 'row'}, el('button', {type: 'button', class: 'other', onclick: () => drawPast()}, 'All battles'), el('h2', null, when(id))), view.root);
+      view.show(battle, battle.review);
+      return scrollTo(0, 0);
+    }
+    const battles = await get('/battles');
+    page.replaceChildren(battles.length ? el('ul', {class: 'battles card'}, battles.map(b => el('li', null, el('button', {type: 'button', onclick: () => drawPast(b.id)},
+        el('b', {class: RESULTS[b.result][1]}, RESULTS[b.result][0]), el('span', null, b.you + ' against ' + b.opponent), el('span', {class: 'when small soft'}, when(b.id))))))
+      : el('p', {class: 'card'}, 'No battle is saved yet. Every battle is saved while this page or play.py is running.'));
+  } catch (e) { page.replaceChildren(el('p', {class: 'card wrong'}, explain(e))); }
+}
+
+function open(name) {
+  for (const page of ['battle', 'choose', 'past']) $(page).hidden = page !== name;
+  for (const b of document.querySelectorAll('nav button')) b.dataset.page === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if (name === 'choose' && options) drawForm();
+  if (name === 'past') drawPast();
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => open(b.dataset.page)));
+open('battle');
+listen();
+</script>
+</body>
+</html>

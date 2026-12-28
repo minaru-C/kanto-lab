@@ -44,7 +44,7 @@ def moves(who, level, r=random):
 
 
 def strong_team(size=6, level=100, r=random):
-    """[(name, level, moves), ...] for play.build_team()"""
+    """[(name, level, moves), ...] for lab.build_team()"""
     pool = [who for who in SETS if who not in TOO_STRONG and legal.lowest(NAMES[who]) <= level
             and any(m in MOVE_NAMES for m in SETS[who].get('moves', []))]
     team = []

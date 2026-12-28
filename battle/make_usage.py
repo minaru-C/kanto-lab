@@ -61,12 +61,12 @@ def main(source=None):
     return source
 
 
-def update():
-    """For play.py --latest. Without internet it goes on with the statistics it has."""
+def update(show=print):
+    """For --latest. Without internet it goes on with the statistics it has."""
     try:
-        print('Strong teams now use the statistics for %s.' % main())
+        show('Strong teams now use the statistics for %s.' % main())
     except (OSError, ValueError, KeyError, IndexError) as e:
-        print('Could not get new statistics (%s), so it keeps the ones it has.' % e)
+        show('Could not get new statistics (%s), so it keeps the ones it has.' % e)
 
 
 if __name__ == '__main__':

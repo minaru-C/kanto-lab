@@ -7,6 +7,9 @@
 # Battles contain the trainer names of the people who played them
 battle/logs/
 
+# Your own team, made on the web page
+battle/my_team.json
+
 # Downloaded or built on each computer. pico/engine.bin is kept, so nobody has to build it.
 battle/engine/
 battle/tools/

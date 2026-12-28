@@ -2,7 +2,7 @@
 legal_data.json with the cartridge."""
 import argparse, os, pathlib, random, sys, tempfile
 
-import play                                     # first, because it finds the other folders
+import lab                                      # first, because it finds the other folders
 import legal
 import team_store
 from gen1_duel import POKEDEX, check_team, party_of
@@ -11,8 +11,8 @@ from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, VITAMINS, lo
 from random_teams import NAMES, TOO_STRONG, random_team
 from strong_teams import USAGE, strong_team
 
-MOVE = {name: m['id'] for name, m in play.MOVES.items()}
-TABLE = play.table('species_to_cr_type_growth_base_stats.json')
+MOVE = {name: m['id'] for name, m in lab.MOVES.items()}
+TABLE = lab.table('species_to_cr_type_growth_base_stats.json')
 word = lambda b, i: b[i] << 8 | b[i + 1]
 pointer = lambda rom, i: rom[i] | rom[i + 1] << 8
 
@@ -52,7 +52,7 @@ def teams():
             mons = scaled(team, level) if level else team
             assert not any(one(*mon) for mon in mons), (name, level, mons)
             assert level is None or max(mon[1] for mon in mons) == level and len(mons) <= len(team), (name, level, mons)
-            check_team(play.build_team(mons, 'TEST', r.choice(list(STATS)))); n += 1
+            check_team(lab.build_team(mons, 'TEST', r.choice(list(STATS)))); n += 1
         try: scaled(team, lowest_level(team) - 1); assert 0, name
         except ValueError: pass
     for i in range(3000):
@@ -61,7 +61,7 @@ def teams():
         assert len(mons) == size and not any(one(*mon) for mon in mons) and all(len(mon[2]) == 4 for mon in mons), mons
         assert max(mon[1] for mon in mons) == level or not level, (level, mons)
         assert len({mon[0] for mon in mons}) == size, mons
-        check_team(play.build_team(mons, 'RANDOM', r.choice(list(STATS)))); n += 1
+        check_team(lab.build_team(mons, 'RANDOM', r.choice(list(STATS)))); n += 1
     return '%d trainer and random teams' % n
 
 
@@ -74,13 +74,13 @@ def stronger():
             size, level = i % 6 + 1, r.choice((None, 2, 3, 5, r.randint(2, 100)))
             args = argparse.Namespace(opponent='random', difficulty=None, team=kind, skill=None, size=size, level=level,
                                       stats=r.choice(list(STATS)))
-            name, next_team, skill, got = play.opponent(args)
+            name, next_team, skill, got = lab.opponent(args)
             random.seed(i); mons = next_team()
             assert (name, skill, got) == ('RANDOM', 'expert', kind) and len(mons) == size, mons
             assert {mon[1] for mon in mons} == {level or 100} and len({mon[0] for mon in mons}) == size, (level, mons)
             assert not any(legal.problem(*mon) for mon in mons) and all(len(mon[2]) == 4 for mon in mons), mons
             assert not {NAMES[who] for who in TOO_STRONG} & {mon[0] for mon in mons}, mons
-            check_team(play.build_team(mons, 'RANDOM', args.stats)); n += 1
+            check_team(lab.build_team(mons, 'RANDOM', args.stats)); n += 1
     often = [mon[0] for _ in range(500) for mon in strong_team(6, 100, r)]
     assert often.count('Tauros') > 350 and often.count('Snorlax') > 250 and len(set(often)) > 30, 'not what players use'
     for who, d in USAGE.items():
@@ -89,9 +89,9 @@ def stronger():
         assert kind in TEAMS and skill in SKILLS
         if kind != 'best' or has_engine:
             args = argparse.Namespace(opponent='random', difficulty=name, team=None, skill=None, size=3, level=50, stats='trainer')
-            assert play.opponent(args)[2:] == (skill, kind)
+            assert lab.opponent(args)[2:] == (skill, kind)
             args.team, args.skill = 'even', 'easy'      # these win over the difficulty
-            assert play.opponent(args)[2:] == ('easy', 'even')
+            assert lab.opponent(args)[2:] == ('easy', 'even')
     return '%d stronger teams%s' % (n, '' if has_engine else ', without the best ones: they need the engine')
 
 
@@ -109,15 +109,15 @@ def stored():
             size, level = i % 6 + 1, r.choice((50, 100, r.randint(50, 100), r.randint(2, 49)))
             block, after = file.draw(at, size, level); check_team(block)
             assert after == (at + 1) % 300 or level < 50 and after != at, 'teams were left out'
-            at, mons = after, [(play.BY_NUMBER[m[0]], m[33], [move[k] for k in m[8:12]]) for m in party_of(block)]
+            at, mons = after, [(lab.BY_NUMBER[m[0]], m[33], [move[k] for k in m[8:12]]) for m in party_of(block)]
             assert len(mons) == size == len({mon[0] for mon in mons}) and not any(legal.problem(*mon) for mon in mons), mons
             top = max(mon[1] for mon in mons)
             assert top == level or level < 50, (kind, level, mons)
             assert kind == 'mixed' or level < 50 or {mon[1] for mon in mons} == {level}, mons
-            dvs = iter([(m[27] >> 4, m[27] & 15, m[28] >> 4, m[28] & 15) for m in party_of(block)]); real = play.quality
-            play.quality = lambda *a: (real(*a)[0], next(dvs))
-            try: assert block == play.build_team(mons, 'RANDOM', stats), mons
-            finally: play.quality = real
+            dvs = iter([(m[27] >> 4, m[27] & 15, m[28] >> 4, m[28] & 15) for m in party_of(block)]); real = lab.quality
+            lab.quality = lambda *a: (real(*a)[0], next(dvs))
+            try: assert block == lab.build_team(mons, 'RANDOM', stats), mons
+            finally: lab.quality = real
             n += 1
     data = bytearray(open(path, 'rb').read()); data[-7] ^= 4
     for damaged in (data, data[:-1], b'', b'KLT1'):
@@ -133,7 +133,7 @@ def stats():
     for kind in STATS:
         for who in legal.DATA:
             for level in {legal.lowest(who), 50, 75, 100} - set(range(legal.lowest(who))):
-                mon = party_of(play.build_team([(who, level, legal.fit(who, level))], 'TEST', kind))[0]
+                mon = party_of(lab.build_team([(who, level, legal.fit(who, level))], 'TEST', kind))[0]
                 exp, dvs = [word(mon, 17 + 2 * i) for i in range(5)], [mon[27] >> 4, mon[27] & 15, mon[28] >> 4, mon[28] & 15]
                 hp = sum((dv & 1) << 3 - i for i, dv in enumerate(dvs))
                 for i, (base, dv) in enumerate(zip(TABLE[who][4].values(), [hp] + dvs)):
@@ -152,7 +152,7 @@ def stats():
 def cartridge(rom):
     """legal_data.json has Yellow too, so everything in Red must be in it, but not the other way around."""
     move = {i: name for name, i in MOVE.items()}
-    who = {POKEDEX[i - 1]: name for i, name in play.BY_NUMBER.items()}
+    who = {POKEDEX[i - 1]: name for i, name in lab.BY_NUMBER.items()}
     machines = rom[0x13773:0x13773 + 55]
     index = {POKEDEX[i]: i for i in range(190) if POKEDEX[i]}
     for dex, i in index.items():

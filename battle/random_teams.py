@@ -82,7 +82,7 @@ def levels(team, level=None, same=False):
 
 
 def random_team(size=6, level=None, r=random, same=False):
-    """[(name, level, moves), ...] for play.build_team(), with the strongest Pokemon at this level, or all (same)."""
+    """[(name, level, moves), ...] for lab.build_team(), with the strongest Pokemon at this level, or all (same)."""
     most = max(1, round(2 * size / 6))          # of one type, or weak to the same attack
     pool = [who for who in SETS if any(m in MOVE_NAMES for m in SETS[who].get('moves', []))]        # all but Ditto
     if same:

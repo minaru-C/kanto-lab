@@ -13,12 +13,13 @@ class Match:
     def __init__(self, ask):
         self.ask, self.engine = ask, Engine()
         self.number = self.duel = None
+        self.going = False                      # is a battle being played?
         self.swaps = 0
 
     def poll(self):
         """Catch up with the Pico. Returns True if something happened."""
         number, going, log = (self.ask('GAME') + ' ').split(' ')[:3]
-        log = bytes.fromhex(log)
+        log, self.going = bytes.fromhex(log), going == '1'
         if number == '0' or (going == '0' and number != self.number):
             return False                        # no battle, or one that ended before we were started
         news = False
