@@ -1,15 +1,16 @@
 """Make many teams at once and store them on the Pico, so it brings a new one to every battle by itself.
 
-pico/gen1_teams.py reads the file and explains what is in it.
+pico/gen1_teams.py and pico/gen1_gauntlet.py read the files and explain what is in them.
 """
 import binascii, functools, multiprocessing, os, random, struct, time
 
 import legal
 import trade_builder as tb
 from battle_link import Engine                  # this one also finds the folder with the Pico's code
+import gen1_gauntlet
 from gen1_duel import party_of
 from gen1_teams import HEAD, MON, PPS
-from opponents import quality
+from opponents import ELITE_FOUR, GAUNTLET, SKILLS, TRAINERS, lowest_level, quality, scaled
 from random_teams import SETS, showdown_id
 from strong_teams import new_team, weakness
 
@@ -104,8 +105,26 @@ def pack(teams, kind, stats, think=3000, name='RANDOM', r=random):
     return head[:4] + struct.pack('<I', binascii.crc32(rest)) + rest
 
 
+def gauntlet(level=None, skill=None, stats='trainer'):
+    """The file with the trainers of the gauntlet. The same settings always give the same file."""
+    import play
+    lowest = max(lowest_level(TRAINERS[name][1]) for name in GAUNTLET)
+    if level and level < lowest:
+        raise ValueError('the lowest level for the gauntlet is %d' % lowest)
+    before, rest = random.getstate(), b''
+    random.seed('gauntlet')                     # for random DVs
+    for name in GAUNTLET:
+        usual, team = TRAINERS[name]
+        rest += struct.pack('<H', SKILLS[skill or usual])
+        rest += play.build_team(scaled(team, level) if level else team, name.upper(), stats)
+    random.setstate(before)
+    head = struct.pack(gen1_gauntlet.HEAD, b'KLG1', 0, len(GAUNTLET), ELITE_FOUR)
+    rest = head[8:] + rest
+    return head[:4] + struct.pack('<I', binascii.crc32(rest)) + rest
+
+
 def send(ask, data, show=print):
-    """Copy the file to the Pico. It keeps its old teams until all of the new ones have arrived."""
+    """Copy the file to the Pico. It keeps the old one until all of the new one has arrived."""
     for at in range(0, len(data), CHUNK):
         ask('STORE %d %s' % (at, data[at:at + CHUNK].hex()))
         if at // CHUNK % 10 == 9:

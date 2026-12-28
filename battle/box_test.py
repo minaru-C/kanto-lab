@@ -8,6 +8,7 @@ from review import review
 from battle_link import Match
 from gen1_battle import BATTLE
 from gen1_duel import Duel, party_of, split
+from gen1_gauntlet import Gauntlet
 from gen1_teams import Stock
 from pico_main import usb
 from mac_engine import Engine
@@ -171,6 +172,67 @@ def alone(_):
     return 'without the Mac: %s, %d turns compared, a new team every time | refused: %s' % (out, g.turns, ' | '.join(refused))
 
 
+def gauntlet(strong):
+    """The Pico brings the trainers of the gauntlet without the Mac: the next one after a win, and after a loss the same
+    one or the first of the Elite Four. A strong player wins it all, a weak one only loses."""
+    folder = tempfile.mkdtemp() + '/'; names = play.GAUNTLET; crew = ('Tauros', 'Snorlax', 'Starmie')
+    moves = dict(Tauros=['Body_Slam', 'Earthquake', 'Hyper_Beam', 'Blizzard'], Snorlax=['Body_Slam', 'Earthquake', 'Blizzard', 'Surf'], Starmie=['Surf', 'Blizzard', 'Thunderbolt', 'Psychic'])
+    g = game(31, player=[(who, 100, moves[who]) for who in crew] if strong else [('Rattata', 5, ['Tackle'])], think=10, stats=('max', 'trainer'))
+    keeper, stock = Gauntlet(g.pico, g.box, folder), Stock(g.pico, g.box, folder); ask = usb(g.pico, g.box, stock, keeper)
+    def place(): return [int(x) for x in ask('GAUNTLET').split()[1:6]]
+    def ready():                                # is the right trainer there, with the right skill?
+        name, think = play.text(g.pico.team[:11]), g.box.think
+        assert (name, think) == (names[keeper.at].upper(), SKILLS['easy' if strong else 'normal']), (name, think)
+    try: ask('GAUNTLET GO'); assert 0
+    except ValueError as e: assert str(e) == 'no gauntlet is stored'
+    data = team_store.gauntlet(skill='easy' if strong else 'normal'); team_store.send(ask, data); ask('GAUNTLET GO'); ready()
+    assert place() == [0, 13, 0, 0, 1] and ask('GAUNTLET').split()[-1] == '%08x' % int.from_bytes(data[4:8], 'little')
+    work = g.box.catch_up
+    def catch_up(): work(); keeper.work(); stock.work()
+    g.box.catch_up = catch_up; out, seen = [], []
+    # Where a weak player starts, and where they are after losing there
+    path = [(i, (i + 1) % 13) for i in range(13)] if strong else [(0, 0), (7, 7), (8, 8), (10, 8), (12, 8)]
+    for n, (at, then) in enumerate(path):
+        if not strong: keeper.at = at; keeper.deal()
+        if n: session_test.again(g)
+        ready(); out.append(g.play()); g.box.catch_up(); ready(); seen.append(place())
+        assert seen[-1] == ([then, 13, 0, int(n == 12), 1] if strong else [then, 13, n + 1, 0, 1]), (n, seen, out)
+        # Power off and on: the same trainer is there, with the same skill
+        team, think = bytes(g.pico.team), g.box.think; g.box.think = 1; g.pico.load_team(play.build_team(play.TEAM)); fresh = Gauntlet(g.pico, g.box, folder)
+        assert fresh.on and g.pico.team == team and g.box.think == think and (fresh.at, fresh.lost, fresh.done) == (keeper.at, keeper.lost, keeper.done)
+    assert out == ['win' if strong else 'lose'] * len(path), out
+    # Another opponent ends it, and later it goes on at the same trainer
+    keeper.at = 9; keeper.save(); ask('TEAM ' + play.build_team(play.TEAM).hex())
+    assert not keeper.on and not Gauntlet(g.pico, g.box, folder).on and ask('GAUNTLET').startswith('0 9 13')
+    ask('GAUNTLET GO'); ready(); assert keeper.on and keeper.at == 9
+    team_store.send(ask, team_store.pack(team_store.make_all('mixed', 6, 50, 'trainer', 20), 'mixed', 'trainer')); assert ask('STOCK 3 50 3 50') == '20 3000'
+    assert stock.on and not keeper.on and ask('GAUNTLET').startswith('0 9 13')
+    ask('GAUNTLET GO'); assert keeper.on and not stock.on and not Stock(g.pico, g.box, folder).on; ready()
+    ask('GAUNTLET NEW'); assert place()[:3] == [0, 13, 0]; ready()
+    return 'gauntlet, %s player: %s, %d turns compared' % ('strong' if strong else 'weak', ' '.join('%d' % x[0] for x in seen), g.turns)
+
+
+def cut_off(_):
+    """How a battle of the gauntlet can end, and what counts."""
+    from types import SimpleNamespace as NS
+    folder = tempfile.mkdtemp() + '/'; g = game(32); keeper = Gauntlet(g.pico, g.box, folder); ask = usb(g.pico, g.box, None, keeper); stock = Stock(g.pico, g.box, folder)
+    team_store.send(usb(g.pico, g.box, stock, keeper), team_store.gauntlet()); ask('GAUNTLET GO'); done = []
+    for what, duel, moved, counts in (('player ran', NS(over=True, ran=1, result=0), 0, 1), ('Pico ran', NS(over=True, ran=2, result=0), 0, 0),
+                                      ('cable pulled', NS(over=False, ran=0, result=0), 0, 0), ('engine trouble', None, 0, 0),
+                                      ('win', NS(over=True, ran=0, result=play.WIN), 1, 0), ('both fainted', NS(over=True, ran=0, result=play.TIE), 0, 1),
+                                      ('switched off before the first turn', 'old', 0, 0)):
+        at, lost = keeper.at, keeper.lost
+        g.pico.battles += 1; g.box.number = g.pico.battles - (duel == 'old')
+        g.box.duel = NS(over=True, ran=0, result=play.WIN) if duel == 'old' else duel
+        g.pico.state = BATTLE; assert not keeper.work() and ask('GAUNTLET').split()[5] == '0'
+        try: ask('GAUNTLET GO'); assert 0
+        except ValueError as e: assert str(e) == 'a battle is going on'
+        g.pico.state = 0; assert keeper.work() == bool(moved or counts) and not keeper.work() and ask('GAUNTLET').split()[5] == '1'
+        assert (keeper.at - at, keeper.lost - lost) == (moved, counts), what
+        done.append(what)
+    return 'gauntlet, other endings: ' + ', '.join(done)
+
+
 def look_back(seed):
     """The review replays a battle between random teams and ends where the game did."""
     g = t.Game(seed, t.ALL, quick=True)
@@ -203,7 +265,7 @@ def call(a):
 
 if __name__ == '__main__':
     with multiprocessing.Pool(6) as p:
-        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0), (alone, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
+        extra = p.map_async(call, [(watching, 0), (watching, 1), (refused, 0), (new_team, 0), (alone, 0), (gauntlet, 0), (gauntlet, 1), (cut_off, 0)] + [(trainer, n) for n in ('bugcatcher', 'brock', 'koga', 'champion')] + [(look_back, i) for i in range(300, 306)] + [(trouble, w) for w in ('in the middle of a turn', 'our Pokemon fainted', 'your Pokemon fainted')], 1)
         others = p.map_async(call, [(strangers, i) for i in range(500, 518)], 1)
         r = p.map(call, [(your_party, i) for i in range(40)], 1)
         bad, good = [x for x in r if isinstance(x, str)], [x for x in r if not isinstance(x, str)]

@@ -120,6 +120,11 @@ TRAINERS = {                                    # name: (skill, team)
         ('Blastoise', 65, ['Bite', 'Withdraw', 'Blizzard', 'Hydro_Pump'])]),
 }
 
+# The order of the gauntlet. Whoever loses to one of the last five starts again at the first of them, as in the game.
+GAUNTLET = ['brock', 'misty', 'lt.surge', 'erika', 'koga', 'sabrina', 'blaine', 'giovanni',
+            'lorelei', 'bruno', 'agatha', 'lance', 'champion']
+ELITE_FOUR = GAUNTLET.index('lorelei')
+
 
 def scaled(team, level):
     """The same team with its strongest Pokemon at this level and the others in proportion.

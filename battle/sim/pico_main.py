@@ -10,18 +10,20 @@ sys.path[:0] = [str(PROJ / 'pico'), str(PROJ / 'battle/native')]
 import main
 from gen1_battle import Battle
 from gen1_duel import Opponent
+from gen1_gauntlet import Gauntlet
 from gen1_teams import Stock
 from mac_engine import Engine
 
 main.SAVED = main.TEAM = main.THINK = os.devnull                  # the tests save nothing
 
 
-def usb(partner, box=None, stock=None):
+def usb(partner, box=None, stock=None, gauntlet=None):
     """What pico_link.ask() does, without the cable: send a line, return the answer or raise."""
-    stock = stock or Stock(partner, box, os.devnull + '/')          # it cannot store anything there
+    stock = stock or Stock(partner, box, os.devnull + '/')          # they cannot store anything there
+    gauntlet = gauntlet or Gauntlet(partner, box, os.devnull + '/')
     def ask(line):
         try:
-            answer = main.command(line, None, partner, box, stock)
+            answer = main.command(line, None, partner, box, stock, gauntlet)
         except Exception as e:
             answer = 'ERR %s' % e
         if answer.startswith('ERR'):

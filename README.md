@@ -140,6 +140,7 @@ Choose who the Pico plays as. It remembers that, even without power:
     python3 battle/play.py random               # a new random team for every battle, a surprise until you see it
     python3 battle/play.py random --difficulty hard --size 3 --level 50     # three Pokemon at level 50
     python3 battle/play.py random --difficulty hard --store     # 1,000 teams on the Pico, see below
+    python3 battle/play.py gauntlet             # Brock to the champion, one after the other, see below
     python3 battle/play.py                      # your own team, TEAM at the top of that file
 
 The Pico only gets Pokemon that you could have yourself in the English Red, Blue and Yellow. Every Pokemon has a
@@ -183,6 +184,23 @@ It matters a lot. With the same three random Pokemon on both sides, `trained` wo
 
 After that the Pico only needs power from any USB charger. In the game you need the Pokedex, or the attendant
 will not let you in. Badges and levels do not matter.
+
+### The gauntlet
+
+`play.py gauntlet` puts 13 trainers on the Pico: the eight gym leaders, the Elite Four and the champion, with their teams
+from the game. Beat one, sit down again, and the next one is there. It works without the computer, and the Pico
+remembers how far you are when you unplug it.
+
+- Lose to a gym leader and you try again. Lose to the Elite Four or the champion and you start again at Lorelei, as in
+  the game. Running away counts as a loss. A battle that is cut off does not count.
+- Your Pokemon are healed before every battle, because the Cable Club always does that.
+- They have the levels from the game, 14 for Brock's best Pokemon up to 65 for the champion's. `--level 50` gives the
+  strongest Pokemon of every trainer that level. You can change that on the way and keep your place.
+- `play.py gauntlet` goes on where you were, also after you played somebody else. `--restart` starts at Brock again.
+
+The gym leaders are easy for a good team, and the Elite Four is not. In simulated battles at level 50, with an expert AI
+as the player and six random fully evolved Pokemon, it won every battle against the gym leaders, but only about half
+against Agatha and two of three against the champion.
 
 ### New teams without the computer
 

@@ -8,6 +8,8 @@
     python3 battle/play.py random             a new random team for every battle (--size 3: with 3 Pokemon)
     python3 battle/play.py random --difficulty hard     easy, normal, hard, expert or champion: better teams and a
                                               smarter AI. Or choose them yourself with --team and --skill
+    python3 battle/play.py gauntlet           every gym leader, the Elite Four and the champion, one after the other. The
+                                              Pico remembers how far you are (--restart: from Brock again)
     python3 battle/play.py review             look back at the last battle, or at the file you name
 
     python3 battle/play.py random --difficulty hard --store     1,000 teams on the Pico, so it brings a new one to every
@@ -28,7 +30,7 @@ from battle_link import Engine, Match           # this one also finds the folder
 import legal
 import make_usage
 import team_store
-from opponents import DIFFICULTIES, SKILLS, STATS, TEAMS, TRAINERS, lowest_level, quality, scaled
+from opponents import DIFFICULTIES, GAUNTLET, SKILLS, STATS, TEAMS, TRAINERS, lowest_level, quality, scaled
 from review import MISTAKE, review
 from strong_teams import new_team
 from gen1_duel import MOVE, SWITCH, WIN, LOSE, TIE, check_team, party_of
@@ -337,6 +339,67 @@ def stored(args):
     return change
 
 
+def gauntlet(args, chosen):
+    """Let the Pico bring the trainers of the gauntlet. chosen: use the settings in args, even if it has others already.
+    Returns what watch() needs."""
+    try:
+        data = team_store.gauntlet(args.level, args.skill, args.stats)
+    except ValueError as e:
+        sys.exit('The Pico cannot have these teams: %s.' % e)
+    go, place = 'NEW' if args.restart else 'GO', None
+
+    def begin(ask):
+        """Send the trainers if the Pico does not have them yet. The player stays where they were."""
+        try:
+            stored = ask('GAUNTLET').split()[-1]
+        except ValueError as e:
+            if str(e) != 'no gauntlet is stored':
+                raise
+            stored = None
+        if stored is None or chosen and stored != '%08x' % int.from_bytes(data[4:8], 'little'):
+            team_store.send(ask, data)
+        ask('GAUNTLET ' + go)
+
+    def change(ask, first, wait=lambda: time.sleep(0.05)):
+        nonlocal go, place
+        for _ in range(20):                     # right after a battle the Pico may need a moment
+            try:
+                if go:
+                    begin(ask)
+                    go = None
+                on, at, count, lost, done, counted = [int(x) for x in ask('GAUNTLET').split()[:6]]
+                if first or counted:
+                    break
+            except ValueError as e:
+                if str(e) != 'a battle is going on':
+                    raise
+            wait()
+        else:
+            if go:
+                return False
+        if not on:
+            print('Another program has ended the gauntlet. Start this one again to go on.')
+            return True
+        if place and not first:
+            was, had, times = place
+            who = GAUNTLET[was].upper()
+            if done > times:
+                print('You beat %s and finished the gauntlet, with %d battle%s lost on the way!' % (who, had, 's' * (had != 1)))
+            elif at > was:
+                print('You beat %s!' % who)
+            elif lost == had:
+                print('That battle does not count.')
+            else:
+                print('%s won. %s' % (who, 'Try again.' if at == was else 'As in the game, you start again at %s.' % GAUNTLET[at].upper()))
+        place = at, lost, done
+        party = party_of(bytes.fromhex(ask('OURS')))
+        print('Gauntlet: [%s] %d of %d beaten, %d lost%s. Next is %s with %s.' % (
+            ('#' * at).ljust(count, '.'), at, count, lost, ', finished %d time%s before' % (done, 's' * (done != 1)) if done else '',
+            GAUNTLET[at].upper(), ', '.join('%s (level %d)' % (BY_NUMBER[mon[0]], mon[33]) for mon in party)))
+        return True
+    return change
+
+
 def watch(change):
     """Show the battles. change(ask, first): called with each connection to the Pico and after every battle."""
     while True:
@@ -366,20 +429,23 @@ def watch(change):
 def main():
     p = argparse.ArgumentParser(description='Choose who the Pico plays as, and watch its battles.')
     p.add_argument('opponent', nargs='?', type=str.lower, metavar='opponent',
-                   choices=[*TRAINERS, 'random', 'stored', 'list', 'review'],
-                   help='a trainer, or: random, stored, list, review. Nothing for your own team')
+                   choices=[*TRAINERS, 'random', 'stored', 'gauntlet', 'list', 'review'],
+                   help='a trainer, or: random, stored, gauntlet, list, review. Nothing for your own team')
     p.add_argument('file', nargs='?', help='for review: a saved battle')
     p.add_argument('--level', type=int, metavar='2-100', help='for its strongest Pokemon')
     p.add_argument('--size', type=int, metavar='1-6', help='how many Pokemon a random team has')
     p.add_argument('--difficulty', choices=DIFFICULTIES, help='for random: how good its team is and how well it plays')
     p.add_argument('--team', choices=TEAMS, help='for random: only how good its team is, see: list')
     p.add_argument('--skill', choices=SKILLS, help='how far the AI thinks')
-    p.add_argument('--stats', choices=STATS, default='trainer', help='how good its Pokemon are, see: list')
+    p.add_argument('--stats', choices=STATS, help='how good its Pokemon are, see: list')
     p.add_argument('--store', type=int, nargs='?', const=0, metavar='HOW MANY',
                    help='for random: many teams on the Pico, so it does not need this computer (%d, or %d for champion)'
                    % (team_store.TEAMS, team_store.BEST))
     p.add_argument('--latest', action='store_true', help="for random: get this month's statistics for strong teams first")
+    p.add_argument('--restart', action='store_true', help='for gauntlet: start from Brock again')
     args = p.parse_args()
+    chosen = bool(args.level or args.skill or args.stats)
+    args.stats = args.stats or 'trainer'
     if args.level is not None and not 2 <= args.level <= 100:
         p.error('the level goes from 2 to 100')
     if args.size is not None and not (args.opponent in ('random', 'stored') and 1 <= args.size <= 6):
@@ -390,6 +456,8 @@ def main():
         p.error('--store and --latest are only for random')
     if args.store is not None and not 0 <= args.store <= 5000:
         p.error('the Pico has room for 5000 teams')
+    if args.restart and args.opponent != 'gauntlet':
+        p.error('--restart is only for gauntlet')
     if args.latest:
         make_usage.update()
     if args.opponent == 'list':
@@ -398,6 +466,8 @@ def main():
         review_file(args.file)
     elif args.opponent == 'stored' or args.store is not None:
         watch(stored(args))
+    elif args.opponent == 'gauntlet':
+        watch(gauntlet(args, chosen))
     else:
         watch(one_by_one(*opponent(args), args.stats))
 

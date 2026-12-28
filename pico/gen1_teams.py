@@ -22,6 +22,7 @@ MON = 9                         # species row, 4 moves, DVs, usual level, lowest
 USUAL, LOWEST = 7, 8            # where those two are. Strong Pokemon can have a lower usual level than weak ones
 VITAMINS = 25600                # stat experience from ten vitamins
 PATIENCE = 50                   # teams to look through for Pokemon that can have a low level
+FILES = {b"KLT1": "teams.bin", b"KLG1": "gauntlet.bin"}     # what the Mac can store, see also gen1_gauntlet.py
 
 
 def experience(growth, level):
@@ -37,10 +38,10 @@ def pad(data, size, fill):
 
 
 def check(path):
-    """Raise ValueError if the file is damaged or not complete."""
+    """What kind of file it is, one of FILES. A ValueError if it is damaged or not complete."""
     with open(path, "rb") as f:
         head = f.read(8)
-        if len(head) < 8 or head[:4] != b"KLT1":
+        if len(head) < 8 or head[:4] not in FILES:
             raise ValueError("this is not a file with teams")
         crc, part = 0, memoryview(bytearray(1024))      # the same 1 KB again and again: memory is only cleaned up later
         while True:
@@ -50,6 +51,7 @@ def check(path):
             crc = crc32(part[:n], crc)
     if crc & 0xFFFFFFFF != struct.unpack("<I", head[4:])[0]:
         raise ValueError("the teams did not arrive complete")
+    return head[:4]
 
 
 class Teams:
@@ -127,7 +129,7 @@ class Stock:
     """Brings the next stored team after every battle, until the Mac chooses an opponent."""
 
     def __init__(self, trade, opponent, folder=""):
-        self.trade, self.opponent = trade, opponent
+        self.trade, self.opponent, self.folder = trade, opponent, folder
         self.file, self.new, self.notes = folder + "teams.bin", folder + "teams.new", folder + "teams.txt"
         self.on = False
         self.at = self.after = 0                # the team it has now, and the one after that
@@ -171,9 +173,10 @@ class Stock:
         """All of the new file has arrived: use it in place of the old one."""
         if self.trade.state == BATTLE:
             raise ValueError("a battle is going on")
-        check(self.new)
-        os.rename(self.new, self.file)
-        self.at = 0
+        name = self.folder + FILES[check(self.new)]
+        os.rename(self.new, name)
+        if name == self.file:
+            self.at = 0
 
     def use(self, size, level, player):
         """Bring stored teams from now on. Returns the file."""

@@ -19,6 +19,7 @@ from machine import Pin, mem32
 
 from gen1_battle import Battle, BATTLE
 from gen1_duel import Opponent, check_team
+from gen1_gauntlet import Gauntlet
 from gen1_teams import Stock
 
 SI, SO, CLK = 0, 1, 2
@@ -132,7 +133,7 @@ def saved(name):
         return None
 
 
-def command(line, link, trade, opponent, stock):
+def command(line, link, trade, opponent, stock, gauntlet):
     """Run one command from the Mac and return the answer."""
     word, _, arg = line.partition(" ")
     if word == "LOAD":                  # trainer name + trade block, as hex
@@ -148,11 +149,12 @@ def command(line, link, trade, opponent, stock):
         check_team(block)
         trade.load_team(block)
         stock.stop()
+        gauntlet.stop()
         if saved(TEAM) != block:
             with open(TEAM, "wb") as f:
                 f.write(block)
         return "OK team loaded"
-    if word == "STORE":                 # a part of a file with many teams: where it goes, and the bytes
+    if word == "STORE":                 # a part of a file with teams: where it goes, and the bytes
         at, _, part = arg.partition(" ")
         stock.write(int(at), bytes.fromhex(part))
         return "OK"
@@ -162,7 +164,13 @@ def command(line, link, trade, opponent, stock):
     if word == "STOCK":                 # bring stored teams: size and level (0: like the player), and the player's
         size, level, theirs, top = [int(x) for x in arg.split()]
         teams = stock.use(size, level, (theirs, top))
+        gauntlet.stop()
         return "OK %d %d" % (teams.count, teams.think)      # how many, and the skill that belongs to them
+    if word == "GAUNTLET":              # GO: play it from where the player was, NEW: from the start. Without either, only look
+        if arg:
+            gauntlet.go(arg == "NEW")
+            stock.stop()
+        return "OK " + gauntlet.status()
     if word == "THINK":                 # how many times the AI plays the battle out before each choice
         n = int(arg)
         if not 1 <= n <= 10000:
@@ -196,7 +204,7 @@ def main():
                 print("ERR", name, e)
     from pico_engine import Engine
     opponent = Opponent(trade, Engine("engine.bin"), int(saved(THINK) or 3000))
-    stock = Stock(trade, opponent)
+    stock, gauntlet = Stock(trade, opponent), Gauntlet(trade, opponent)
     link = Link(SI, SO, CLK)
     link.start(trade.first)
 
@@ -223,12 +231,13 @@ def main():
             continue                    # after a few zeros a data block can start, without any other sign
 
         # Between bytes there is time for the next team, and for the Mac.
-        try:
-            if stock.work():
-                gc.collect()
-        except Exception as e:          # the Pico still has its last team
-            stock.on = False
-            trade.message = "no new team: %s" % e
+        for keeper in (stock, gauntlet):        # one of them at most is on
+            try:
+                if keeper.work():
+                    gc.collect()
+            except Exception as e:      # the Pico still has its last team
+                keeper.on = False
+                trade.message = "no new team: %s" % e
         if not trade.waiting:
             asked = time.ticks_ms()
         elif time.ticks_diff(time.ticks_ms(), asked) > PATIENCE:
@@ -239,7 +248,7 @@ def main():
                 line.append(char[0])
             elif line:
                 try:
-                    print(command(line.decode(), link, trade, opponent, stock))
+                    print(command(line.decode(), link, trade, opponent, stock, gauntlet))
                 except Exception as e:
                     print("ERR", e)
                 line = bytearray()
