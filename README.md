@@ -254,8 +254,7 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 
 ## Not tested yet
 
-- Battles on an Analogue Pocket. So far it has only traded there.
-- Any other handheld, apart from the Game Boy Color
+- Any handheld other than the Game Boy Color and the Analogue Pocket
 - Blue, Yellow, Green and versions in other languages
 - Modified games that run the link port at double speed
 - Computers other than a Mac with Apple silicon
