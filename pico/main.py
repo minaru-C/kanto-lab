@@ -216,7 +216,7 @@ def start_wifi(run):
         wifi = Wifi()
         if wifi.net:
             from web import Web
-            web = Web(run, wifi.names)
+            web = Web(run, wifi)
     except Exception as e:
         print("ERR no web page:", e)
     return wifi, web

@@ -6,6 +6,9 @@ POST /ask with a list such as ["STATUS", "GAME"], and a list with the answers co
 The Game Boy comes first, so work() only does a small piece at a time. The answers are small too: the Pico has 8 KB for
 everything that is on its way, and when that is full, sending stops the whole program. So / is only a short page that
 gets the real one (page.gz, made by battle/make_page.py) in parts.
+
+A phone that joins a network looks for a page it knows, to see if there is internet. In the Pico's own network every name
+leads to the Pico, and it sends the phone on to its page. So the phone opens that by itself, like the page of a hotel.
 """
 import json
 import os
@@ -20,9 +23,10 @@ LIMIT = 4000                            # bytes in a request
 PACKET = 800                            # bytes to send in one go
 PART = 2400                             # bytes in a part of the page
 PATIENCE = 5000                         # ms for a request and its answer
+ICON = "icon.png"                       # for the home screen
 
 START = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kanto Lab</title><style>body{margin:0;height:90vh;display:grid;place-items:center;font:18px system-ui,sans-serif;color-scheme:light dark}</style>
+<title>Kanto Lab</title><link rel="apple-touch-icon" href="/icon.png"><style>body{margin:0;height:90vh;display:grid;place-items:center;font:18px system-ui,sans-serif;color-scheme:light dark}</style>
 <p id="news">Kanto Lab</p><script>
 (async () => {
   const count = %d, version = '%s', parts = [], news = document.getElementById('news');
@@ -44,7 +48,7 @@ START = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="view
 })();
 </script></html>"""
 SAFE = ("X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nContent-Security-Policy: default-src 'none'; "
-        "script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'\r\n")
+        "script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'\r\n")
 
 
 def reply(body, kind="application/json", status="200 OK", keep="no-store", more=""):
@@ -54,6 +58,23 @@ def reply(body, kind="application/json", status="200 OK", keep="no-store", more=
 
 def refuse(why, status="400 Bad Request"):
     return reply(json.dumps({"error": why}).encode(), status=status)
+
+
+def lead(question, address):
+    """The answer to a DNS question: every name is at our address. None if it is not a question."""
+    if len(question) < 17 or question[2] & 0xF8 or question[4:6] != b"\0\1":
+        return None
+    end = 12
+    while question[end]:                        # the parts of the name, each with its length in front
+        end += question[end] + 1
+    end += 5
+    if end > len(question):
+        return None
+    known = question[end - 4:end] == b"\0\1\0\1"      # the other kinds of addresses do not exist here
+    answer = bytes((question[2] | 0x84, 0x80, 0, 1, 0, known, 0, 0, 0, 0))
+    if known:                                   # for 10 seconds, so that nobody remembers it in another network
+        address = b"\xc0\x0c\0\1\0\1\0\0\0\x0a\0\4" + bytes([int(n) for n in address.split(".")])
+    return question[:2] + answer + question[12:end] + (address if known else b"")
 
 
 class Guest:
@@ -68,9 +89,9 @@ class Guest:
 
 
 class Web:
-    def __init__(self, run, names, port=80, page="page.gz"):
-        """run(line) answers a command, and names() are the names and addresses this Pico has right now."""
-        self.run, self.names, self.page = run, names, page
+    def __init__(self, run, wifi, port=80, page="page.gz", names=53):
+        """run(line) answers a command. names: the port for questions about names"""
+        self.run, self.wifi, self.page = run, wifi, page
         size = os.stat(page)[6]
         self.parts = (size + PART - 1) // PART
         with open(page, "rb") as f:
@@ -84,6 +105,16 @@ class Web:
         door.setblocking(False)
         self.poll = poll()
         self.poll.register(door, POLLIN)
+        self.led = 0                            # answers about names
+        self.names = None
+        try:
+            desk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            desk.bind(socket.getaddrinfo("0.0.0.0", names)[0][-1])
+            desk.setblocking(False)
+            self.poll.register(desk, POLLIN)
+            self.names = desk
+        except OSError as e:                    # the page still works, it only does not open by itself
+            print("ERR no names:", e)
 
     def work(self):
         """Do the next small piece of work. Returns True after an answer or a goodbye, which leave some garbage behind."""
@@ -94,14 +125,29 @@ class Web:
                 return self.speak(guest)
             if guest.todo is not None:
                 return self.think(guest)
+        asked = False
         for sock, _ in self.poll.ipoll(0):
             if sock is self.door:
                 self.welcome()
                 return False
+            if sock is self.names:
+                asked = True                    # guests come first: some apps never stop asking
             for guest in self.guests:
                 if guest.sock is sock:
                     return self.hear(guest)
-        return False
+        return asked and self.guide()
+
+    def guide(self):
+        """Answer a question about a name. There can be many at once, so only clean up after some of them."""
+        try:
+            question, who = self.names.recvfrom(512)
+            answer = self.wifi.use == "own" and lead(question, self.wifi.address())
+            if answer:
+                self.names.sendto(answer, who)
+        except (OSError, IndexError):           # it has gone, or it is not a question
+            pass
+        self.led += 1
+        return self.led % 16 == 0
 
     def welcome(self):
         try:
@@ -170,7 +216,9 @@ class Web:
     def find(self, guest, method, path, fields, body):
         """The answer, or None after noting commands for think()."""
         # Other web pages in the same browser must not get in: they cannot come under our name, and not send JSON here
-        if fields.get("host", "").split(":")[0].lower() not in self.names():
+        if fields.get("host", "").split(":")[0].lower() not in self.wifi.names():
+            if method == "GET" and self.wifi.use == "own":      # a phone looks for the internet
+                return reply(b"Kanto Lab", "text/plain", "302 Found", more="Location: http://%s/\r\n" % self.wifi.address())
             return refuse("this is not the address of the Pico", "403 Forbidden")
         path, _, ask = path.partition("?")
         if method == "POST" and path == "/ask":
@@ -183,6 +231,9 @@ class Web:
             return None
         if method == "GET" and path == "/":
             return reply((START % (self.parts, self.version)).encode(), "text/html; charset=utf-8", more=SAFE)
+        if method == "GET" and path == "/icon.png":
+            with open(ICON, "rb") as f:
+                return reply(f.read(), "image/png", keep="max-age=86400")
         if method == "GET" and path == "/page":
             version, _, part = ask.partition("-")
             if version != self.version or not 0 <= int(part) < self.parts:

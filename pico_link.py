@@ -119,7 +119,7 @@ def show_wifi():
         name, password = wifi["own"]
         print(f"1. On the phone, tablet or computer, join the Wi-Fi network {name!r}. Password: {password}")
         print("   This network has no internet. If the device asks, stay connected to it.")
-        print(f"2. Open http://{wifi['address']} in the browser.")
+        print(f"2. The page opens by itself. If it does not, or to keep your battles, open http://{wifi['address']} in the browser.")
     elif wifi["in"]:
         print(f"The Pico is in the Wi-Fi network {wifi['home']!r}. On a device in the same network, "
               f"open http://{wifi['address']} or http://kantolab.local in the browser.")

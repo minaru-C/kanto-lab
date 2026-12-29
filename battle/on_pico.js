@@ -366,7 +366,7 @@ const clock = () => new Date().toTimeString().slice(0, 5);
 class Lost extends Error {}                  // the Pico does not answer at all
 
 class Lab {
-  // send(lines): what the Pico answers to these commands. store: localStorage, for the battles and your own team
+  // send(lines): what the Pico answers to these commands. store: see memory(), for the battles and your own team
   constructor(send, store, engine) {
     Object.assign(this, {send, store, engine, args: null, block: null, battle: null, party: null, count: 0, traded: [], looks: 0, waiters: []});
     this.state = {version: 0, connected: false, problem: null, opponent: null, gauntlet: null, waiting: null, working: false, going: false, messages: [], battle: null, review: null,
@@ -584,11 +584,15 @@ async function overWifi(lines) {
   } catch (e) { throw new Lost('the Pico does not answer'); }
   finally { clearTimeout(timer); }
 }
+function memory() {                          // the window that opens by itself may have none
+  try { localStorage.getItem('team'); return localStorage; }
+  catch (e) { const kept = {}; return {getItem: key => key in kept ? kept[key] : null, setItem: (key, value) => { kept[key] = value; }}; }
+}
 const newEngine = async wasm => new Engine((await WebAssembly.instantiate(Uint8Array.from(atob(wasm), c => c.charCodeAt(0)))).instance.exports);
 
 function start() {                           // for the page. Returns what answers its get() and post()
   const ready = newEngine(WASM).then(engine => {
-    const lab = new Lab(overWifi, localStorage, engine);
+    const lab = new Lab(overWifi, memory(), engine);
     (async () => {
       for (;;) {
         if (!document.hidden) try { await lab.look(); } catch (e) { lab.say('Something went wrong: ' + e.message); }

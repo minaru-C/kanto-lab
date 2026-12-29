@@ -3,7 +3,7 @@
 pico_main.py only tests what the program answers. This also tests when it does what. The clock is the Game Boy's, and
 the program gets a turn a few times between two bytes. Only the wires and the radio are not real.
 """
-import collections, json, os, pathlib, queue, select, socket, sys, tempfile, threading, time, types, urllib.error, urllib.request
+import collections, json, os, pathlib, queue, select, socket, struct, sys, tempfile, threading, time, types, urllib.error, urllib.request
 import gbsim
 from gbsim import L, PROJ, T_PER_US
 from pico_main import main
@@ -63,6 +63,16 @@ select.poll = Poll                              # before web.py and main() look 
 network = sys.modules['network'] = types.SimpleNamespace(WLAN=Radio, hostname=lambda name: None)
 
 
+class Stay(urllib.request.HTTPRedirectHandler):
+    """Show where the Pico sends us, and do not go there"""
+    def redirect_request(self, *_): return None
+
+
+def question(name, kind=1, number=0x1234):
+    """What a phone asks its DNS server. kind: 1 for an IPv4 address, 28 for IPv6, 65 for HTTPS"""
+    return struct.pack('>6H', number, 0x100, 1, 0, 0, 0) + b''.join(bytes([len(p)]) + p.encode() for p in name.split('.')) + struct.pack('>BHH', 0, kind, 1)
+
+
 class Whole:
     """Takes the place of the Trade or Battle as the partner of a Sim. pico, box: the ones it uses inside."""
 
@@ -70,11 +80,11 @@ class Whole:
         self.s, self.pico, self.box = sim, pico, box
         self.wires, self.extra, self.turns, self.off, self.offs = None, 0, 0, None, []
         self.cleaned, self.dirty = None, 0      # the longest time without a memory clean-up, in ms
-        self.did = self.most = 0                # commands and clean-ups in one pass of the main loop
+        self.did = self.most = 0                # commands, names and clean-ups in one pass of the main loop
         self.go, self.stop, self.answers, self.failed, self.restarted = threading.Semaphore(0), threading.Semaphore(0), queue.Queue(), None, False
         self.usb, self.exposed, self.lock = Usb(), 0, threading.RLock()
         folder = pathlib.Path(tempfile.mkdtemp()); os.chdir(folder)     # the Pico's files. One Pico in each process
-        if page.exists(): (folder / 'page.gz').write_bytes(page.read_bytes())
+        if page.exists(): (folder / 'page.gz').write_bytes(page.read_bytes()); (folder / 'icon.png').write_bytes((page.parent / 'icon.png').read_bytes())
         if wifi: (folder / 'wifi.json').write_text(json.dumps(wifi))
         main.SAVED, main.TEAM, main.THINK = 'pokemon.bin', 'team.bin', 'think.txt'
         main.Battle, main.Opponent = lambda: pico, self.opponent
@@ -85,7 +95,7 @@ class Whole:
         time.ticks_ms, time.ticks_diff = self.ticks_ms, self.ticks_diff
         import web, wifi as radio
         for module in (web, radio): module.ticks_ms = self.ticks_ms
-        web.Web.__init__.__defaults__ = (0, 'page.gz')                  # any free port
+        web.Web.__init__.__defaults__ = (0, 'page.gz', 0)               # any free ports
         web.Web.__init__, start = self.keep(web.Web.__init__), web.Web.__init__
         self.web = None
         threading.Thread(target=self.live, daemon=True).start()
@@ -105,7 +115,9 @@ class Whole:
     def keep(self, start):
         def init(web, run, *args, **more):
             def counted(line): self.did += 1; return run(line)
-            self.web = web; start(web, counted, *args, **more)
+            self.web, guide = web, web.guide
+            def one(): self.did += 1; return guide()
+            web.guide = one; start(web, counted, *args, **more)
         return init
 
     def opponent(self, trade, engine, think): self.box.think = think; return self.box
@@ -181,8 +193,15 @@ class Whole:
         asked = urllib.request.Request('http://127.0.0.1:%d%s' % (self.port, path), body,
                                        {'Content-Type': 'application/json', **{k.replace('_', '-'): v for k, v in headers.items()}})
         try:
-            with urllib.request.urlopen(asked, timeout=wait) as f: return f.status, f.read(), f.headers
+            with urllib.request.build_opener(Stay).open(asked, timeout=wait) as f: return f.status, f.read(), f.headers
         except urllib.error.HTTPError as e: return e.code, e.read(), e.headers
+
+    def name(self, asked, wait=2):
+        """Ask for a name, as get() does for a page: the answer, or None"""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(wait); s.sendto(asked, ('127.0.0.1', self.web.names.getsockname()[1]))
+            try: return s.recv(600)
+            except TimeoutError: return None
 
     def meanwhile(self, look, *args, **more):
         """Let time go by while look() waits for an answer. Returns that."""

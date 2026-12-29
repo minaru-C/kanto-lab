@@ -16,9 +16,9 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `../pico/engine.bin` | The engine and the AI as machine code for the Pico, made from `native/box.zig` |
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
 | `../pico/web.py`, `../pico/wifi.py` | The page that the Pico serves by itself, and its Wi-Fi |
-| `../pico/page.gz` | That page, made by `make_page.py` |
+| `../pico/page.gz`, `../pico/icon.png` | That page and its picture for the home screen, made by `make_page.py` |
 | `on_pico.js` | What `kanto_lab_UI.py` does, in the browser, for that page |
-| `make_page.py` | Packs `../kanto_lab_UI.html`, `on_pico.js`, `native/box.wasm` and their data into `page.gz` |
+| `make_page.py` | Packs `../kanto_lab_UI.html`, `on_pico.js`, `native/box.wasm` and their data into `page.gz`, and draws `icon.png` |
 | `lab.py` | What `play.py` and the web page share: sets the Pico's opponent, follows and saves the battles, looks back at them |
 | `play.py` | All of that in a terminal |
 | `trading.py` | Makes the Pokemon that the Pico offers for a trade, and finds out who was traded for whom |
@@ -119,6 +119,9 @@ battles with the engine as WebAssembly, and looking back at them. `page_test.py`
 
 After a change in the page, in `on_pico.js` or in the data, run `python3 make_page.py` and copy `page.gz` to the Pico.
 
+- In the Pico's own network it is also the name server, and every name leads to itself. A phone that joins asks for a page
+  it knows, such as `captive.apple.com`. The Pico sends it on to its own page, and so the phone opens that by itself.
+  In a network at home the Pico does none of this.
 - Only pages under the Pico's own address get answers, so other web pages that are open on the phone cannot get in.
 - `WIFI` and `WIRES` only work over USB.
 - An answer has to stay under about 2.6 KB. The Pico has 8 KB for everything on its way, and when that is full, sending

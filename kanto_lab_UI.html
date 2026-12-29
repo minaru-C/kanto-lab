@@ -46,7 +46,7 @@ nav { display: flex; gap: 4px; margin-left: auto; background: var(--sunk); borde
 nav button { border: 0; background: none; min-height: 40px; padding: 0 16px; border-radius: 7px; }
 nav button[aria-current] { background: var(--card); color: var(--pick); font-weight: 600; }
 main { max-width: 1080px; margin: 0 auto; padding: 4px 20px 32px; }
-#trouble { margin-bottom: 16px; }
+#trouble, #small { margin-bottom: 16px; }
 .card { background: var(--card); border-radius: 14px; padding: 16px 18px; }
 .notice { background: var(--card); border-radius: 14px; padding: 14px 18px; border: 2px solid var(--alarm); }
 
@@ -204,6 +204,7 @@ select, input[type=text], input[type=number] { width: 100%; min-height: 44px; bo
   </nav>
 </header>
 <main>
+  <div id="small" class="card row" hidden></div>
   <div id="trouble" class="notice" hidden></div>
   <section id="battle" class="stack" aria-label="Battle">
     <div id="opponent" class="card stack"></div>
@@ -255,6 +256,16 @@ const when = id => {
 
 // On the page that the Pico serves by itself, battle/on_pico.js takes the place of kanto_lab_UI.py
 const pico = typeof kantoLab === 'undefined' ? null : kantoLab.start(), here = pico ? 'this page' : 'this computer';
+
+// A phone that joins the Pico's own Wi-Fi opens the page by itself, but in a small window that is not its browser
+const agent = navigator.userAgent, alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const small = pico && !alone && (/; wv\)/.test(agent) || !/Safari\/|Firefox\//.test(agent));
+if (small) {
+  $('small').hidden = false;
+  $('small').append(el('p', null, 'This small window is not your browser, so your battles may be gone when it closes. To keep them, '
+    + (/Android/.test(agent) ? 'choose “Use this network as is” in its menu' : 'tap Cancel and then Use Without Internet') + ', and open ', el('b', null, location.origin), ' in your browser.'),
+    el('button', {type: 'button', class: 'other', onclick: () => { $('small').hidden = true; }}, 'Hide this'));
+}
 
 async function get(path) {
   if (pico) return pico.get(path);
@@ -705,7 +716,7 @@ async function drawPast(id) {
     const battles = await get('/battles');
     list.replaceChildren(battles.length ? el('ul', {class: 'battles card'}, battles.map(b => el('li', null, el('button', {type: 'button', onclick: () => drawPast(b.id)},
         el('b', {class: RESULTS[b.result][1]}, RESULTS[b.result][0]), el('span', null, b.you + ' against ' + b.opponent), el('span', {class: 'when small soft'}, when(b.id))))))
-      : el('p', {class: 'card'}, 'No battle is saved yet. ' + (pico ? 'This browser saves every battle that this page sees.' : 'Every battle is saved while this page or play.py is running.')));
+      : el('p', {class: 'card'}, 'No battle is saved yet. ' + (small ? 'Your browser saves every battle that this page sees, but this small window may forget them.' : pico ? 'This browser saves every battle that this page sees.' : 'Every battle is saved while this page or play.py is running.')));
   } catch (e) { list.replaceChildren(el('p', {class: 'card wrong'}, explain(e))); }
 }
 

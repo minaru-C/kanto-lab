@@ -1,15 +1,17 @@
 """The Pico's whole program in the emulator while a phone and a computer keep it busy: nothing may reach the Game Boy late."""
-import json, multiprocessing, threading, time, traceback, urllib.error
+import json, multiprocessing, threading, time, traceback, types, urllib.error
 import box_test, lab, session_test, suite, sync_test, trade_test, trading
 from gen1_duel import party_of
-from whole_pico import Radio, Whole
+from whole_pico import Radio, Whole, question
 from ui_test import CREW
 
 PATIENT = dict(use='own', own=['Kanto Lab', 'secret2345'], home=None)
+PROBES = [('captive.apple.com', '/hotspot-detect.html'), ('connectivitycheck.gstatic.com', '/generate_204'), ('www.msftconnecttest.com', '/connecttest.txt'),
+          ('detectportal.firefox.com', '/canonical.html'), ('nmcheck.gnome.org', '/check_network_status.txt')]      # how devices look for the internet
 
 
 def pester(whole, stop, seen):
-    """A phone that never leaves the Pico alone, and a second one that keeps loading the page."""
+    """A phone that never leaves the Pico alone, a second one that keeps loading the page, and one whose apps keep looking for the internet."""
     def ask():
         while not stop.is_set():
             status, body, _ = whole.get('/ask', ['STATUS', 'GAME', 'PARTIES', 'OURS', 'OFFER']); assert status == 200, body
@@ -18,7 +20,13 @@ def pester(whole, stop, seen):
         while not stop.is_set():
             _, start, _ = whole.get('/'); version = start.decode().split("version = '")[1][:8]
             status, body, _ = whole.get('/page?%s-0' % version); assert status == 200; seen.append('page'); time.sleep(0.003)
-    for f in (ask, load): threading.Thread(target=f, daemon=True).start()
+    def look():
+        while not stop.is_set():
+            for host, path in PROBES:
+                for kind in (1, 28, 65):
+                    if whole.name(question(host, kind)): whole.named = getattr(whole, 'named', 0) + 1
+                assert whole.get(path, Host=host)[0] == 302; time.sleep(0.003)
+    for f in (ask, load, look): threading.Thread(target=f, daemon=True).start()
 
 
 def battle(_):
@@ -32,8 +40,9 @@ def battle(_):
     assert w.most == 1, 'too much at once: %d' % w.most
     assert len(asked) > 50 and 'page' in seen and all(a.startswith('OK') for x in asked for a in x), (len(asked), len(seen))
     assert ends[1].split()[1] == '2' and bytes.fromhex(ends[2][3:]) == bytes(g.pico.rx[:g.pico.count]), ends[1]
-    return 'battles: %s, %d turns compared, %d answers to a phone and %d parts of the page meanwhile. Wi-Fi waited %d times, %d ms at most' % (
-        out, g.turns, len(asked), len(seen) - len(asked), len(w.offs), max(w.offs))
+    assert w.named > 20, w.named
+    return 'battles: %s, %d turns compared, %d answers to a phone, %d parts of the page and %d names meanwhile. Wi-Fi waited %d times, %d ms at most' % (
+        out, g.turns, len(asked), len(seen) - len(asked), w.named, len(w.offs), max(w.offs))
 
 
 def trade(_):
@@ -94,7 +103,8 @@ def strangers(_):
     import socket
     w = quiet_pico(); get = lambda *a, **k: w.meanwhile(w.get, *a, **k)
     ok = lambda: json.loads(get('/ask', ['STATUS'])[1])[0].startswith('OK'); assert ok()
-    assert get('/', Host='evil.example')[0] == get('/ask', ['STATUS'], Host='evil.example')[0] == get('/ask', ['STATUS'], Host='')[0] == 403
+    status, body, more = get('/', Host='evil.example'); assert status == 302 and more['Location'] == 'http://127.0.0.1/' and len(body) < 20
+    assert get('/ask', ['STATUS'], Host='evil.example')[0] == get('/ask', ['STATUS'], Host='')[0] == 403
     assert get('/', Host='kantolab.local')[0] == get('/', Host='KantoLab')[0] == 200
     assert get('/ask', ['STATUS'], Content_Type='text/plain')[0] == get('/ask', ['STATUS'], Content_Type='application/x-www-form-urlencoded')[0] == 403
     assert [get(x)[0] for x in ('/nothing', '/wifi.json', '/../wifi.json', '/ask', '/page', '/page?x-0')] == [404] * 6
@@ -127,6 +137,43 @@ def strangers(_):
     assert ok() and not w.failed
     w.idle(6000); w.meanwhile(time.sleep, 0.05); assert not w.web.guests and ok(); [s.close() for s in silent]
     return 'strangers: refused, and the page still works. %d parts of the page' % parts
+
+
+def names(_):
+    """The page opens by itself on a phone that joins the Pico's network: every name leads to the Pico."""
+    import contextlib, io, random, struct, zlib
+    w = quiet_pico(); import web; name = lambda *a, **k: w.meanwhile(w.name, *a, **k); get = lambda *a, **k: w.meanwhile(w.get, *a, **k); ours = bytes([127, 0, 0, 1])
+    def read(answer, asked):
+        number, flags, n, found, *rest = struct.unpack('>6H', answer[:12]); end = len(asked)
+        assert number == 0x1234 and flags == 0x8580 and n == 1 and rest == [0, 0] and answer[12:end] == asked[12:], answer
+        if not found: assert len(answer) == end; return None
+        where, kind, group, ttl, size = struct.unpack('>3HIH', answer[end:end + 12]); assert found == 1 and (where, kind, group, size) == (0xc00c, 1, 1, 4) and 0 < ttl <= 60 and len(answer) == end + 16
+        return answer[end + 12:]
+    for host, path in PROBES:                   # what a phone does, step by step
+        asked = question(host); assert read(name(asked), asked) == ours
+        for kind in (28, 65, 15): asked = question(host, kind); assert read(name(asked), asked) is None
+        status, _, more = get(path, Host=host); assert status == 302 and more['Location'] == 'http://127.0.0.1/' and more['Cache-Control'] == 'no-store'
+    assert get('/')[0] == 200 and b'href="/icon.png"' in get('/')[1]
+    status, icon, more = get('/icon.png'); assert status == 200 and more['Content-Type'] == 'image/png' and open('icon.png', 'rb').read() == icon and icon[:4] == b'\x89PNG' and struct.unpack('>II', icon[16:24]) == (192, 192)
+    at = icon.index(b'IDAT'); assert len(zlib.decompress(icon[at + 4:at + 4 + int.from_bytes(icon[at - 4:at], 'big')])) == 192 * 97
+    longest = question('.'.join(['x' * 63] * 3 + ['y' * 61])); assert read(name(longest), longest) == ours
+    more = question('kanto.lab')[:10] + b'\0\1' + question('kanto.lab')[12:] + bytes.fromhex('0000291000000000000000'); assert read(name(more), question('kanto.lab')) == ours     # with EDNS, as most ask
+    # Nonsense gets no answer, or a harmless one, and does not stop anything. Answers get no answer: two servers could go on for ever
+    whole = question('captive.apple.com'); wrong = [b'', b'x', whole[:12], whole[:20], whole[:-1], whole[:2] + b'\x81\x80' + whole[4:], whole[:4] + b'\0\2' + whole[6:], whole[:12] + b'\xc0\x0c\0\1\0\1', whole[:12] + b'\xff' * 20, whole[:4] + bytes(8) + whole[12:]]
+    for asked in wrong: assert name(asked, wait=0.02) is None, asked
+    dice = random.Random(5)
+    for _ in range(20000):
+        asked = bytes(dice.randrange(256) for _ in range(dice.randrange(40))) if dice.random() < 0.5 else bytes(b if dice.random() < 0.95 else dice.randrange(256) for b in whole)
+        try: answer = web.lead(asked, '192.168.4.1')
+        except IndexError: continue
+        assert answer is None or answer[:2] == asked[:2] and len(answer) <= len(asked) + 16 and answer[2] & 0x80
+    assert web.lead(whole, '192.168.4.1')[-4:] == bytes([192, 168, 4, 1]) and json.loads(get('/ask', ['STATUS'])[1])[0].startswith('OK')
+    # In somebody else's network the Pico does not answer for others
+    ours, w.web.wifi = w.web.wifi, types.SimpleNamespace(use='home', address=lambda: '127.0.0.1', names=lambda: ['127.0.0.1']); assert name(whole, wait=0.05) is None and get('/hotspot-detect.html', Host='captive.apple.com')[0] == 403 and get('/')[0] == 200; w.web.wifi = ours
+    w.web.poll.unregister(w.web.names); taken = w.web.names; web.Web.__init__.__defaults__ = (0, 'page.gz', taken.getsockname()[1])
+    with contextlib.redirect_stdout(io.StringIO()) as said: other = web.Web(w.web.run, w.web.wifi)
+    assert said.getvalue().startswith('ERR no names') and other.names is None and other.parts == w.web.parts; other.work()        # the page works without
+    return 'names: all lead to the Pico in its own network, and to nothing at home. %d answers' % w.web.led
 
 
 def settings(_):
@@ -169,5 +216,5 @@ def call(f):
 
 
 if __name__ == '__main__':
-    with multiprocessing.Pool(7, maxtasksperchild=1) as p:      # one Pico in each process
-        for r in p.imap(call, (battle, trade, thinking, at_the_table, steady, strangers, settings)): print(r)
+    with multiprocessing.Pool(8, maxtasksperchild=1) as p:      # one Pico in each process
+        for r in p.imap(call, (battle, trade, thinking, at_the_table, steady, strangers, names, settings)): print(r)

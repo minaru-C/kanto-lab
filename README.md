@@ -122,7 +122,7 @@ Pin 4 is not used.
 2. On the computer, in this folder:
 
        python3 -m pip install -r requirements.txt
-       python3 -m mpremote cp pico/*.py pico/engine.bin pico/page.gz : + reset
+       python3 -m mpremote cp pico/*.py pico/engine.bin pico/page.gz pico/icon.png : + reset
 
 3. Check the wiring. Start this, then talk to the Cable Club attendant:
 
@@ -140,8 +140,18 @@ computer after the first time. To get the password, connect the Pico to your com
 
     python3 pico_link.py wifi
 
-It says which network to join and which address to open, usually `http://192.168.4.1` or `http://kantolab.local`. Your
-phone will notice that this network has no internet. Stay connected to it anyway.
+It says which network to join. Then the page opens by itself in a small window, like the page of a hotel's Wi-Fi. If it
+does not, open `http://192.168.4.1` in your browser. Some Samsung phones never open such a window for this address.
+
+The small window is fine for choosing an opponent, but it may forget your battles when it closes. To keep them, use your
+browser:
+
+- **iPhone, iPad, Mac:** tap Cancel, then Use Without Internet, and open `http://192.168.4.1`. After that the window does
+  not open by itself any more, until you turn on Auto-Login in the settings of this Wi-Fi network.
+- **Android:** choose "Use this network as is" in the window's menu, and open `http://192.168.4.1`.
+
+You can also put the page on your home screen, from the browser's share button or menu. On an iPhone that icon may keep
+its own battles, apart from Safari's.
 
 The page chooses opponents, shows the battle while it goes on, and makes Pokemon to [trade](#trade). You can open it on
 several devices, also in the middle of a battle. Your browser does the work: it follows the battle, looks back at it
@@ -308,6 +318,7 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 - Computers other than a Mac with Apple silicon
 - Trades of a Pokemon made on the new web pages, with a real Game Boy. Battles with the Pico's own page on a phone work
   there.
+- The small window that opens the Pico's page by itself, on real phones. So far it only opened in a simulation.
 - The plain Pico 2, without Wi-Fi. It should work, but without that page.
 
 ## Similar projects
