@@ -154,11 +154,19 @@ def settings(_):
     return 'Wi-Fi settings: own network, home, home that is not there after %d s, off' % ((clock[0] - start) / 1000)
 
 
+def steady(_):
+    """A Game Boy that never leaves a pause, and nobody else there: the Pico still has to clean up its memory in time."""
+    w = quiet_pico(); w.idle(500); start = w.ticks_ms(); w.dirty = 0
+    while w.ticks_ms() - start < 60000: w.wires.heard.append(1); w.turn(1); w.idle(8); w.idle(8)
+    assert w.dirty < 1100 and w.pico.message.startswith('Game Boy found'), (w.dirty, w.pico.message)
+    return 'a minute without a pause: %d ms between two clean-ups at most' % w.dirty
+
+
 def call(f):
     try: return f(0)
     except Exception: return 'FAIL %s: %s' % (f.__name__, traceback.format_exc(limit=-4))
 
 
 if __name__ == '__main__':
-    with multiprocessing.Pool(6, maxtasksperchild=1) as p:      # one Pico in each process
-        for r in p.imap(call, (battle, trade, thinking, at_the_table, strangers, settings)): print(r)
+    with multiprocessing.Pool(7, maxtasksperchild=1) as p:      # one Pico in each process
+        for r in p.imap(call, (battle, trade, thinking, at_the_table, steady, strangers, settings)): print(r)

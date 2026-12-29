@@ -31,6 +31,7 @@ THINK = "think.txt"                     # and for how much the AI thinks
 PULL = rp2.asm_pio_encode("pull(noblock)", 0)
 GPIO_IN = 0xD0000004                    # register holding the level of every pin
 PATIENCE = 60000                        # ms the player waits for our choice before we run from the battle
+CLEAN = 1000                            # ms between two memory clean-ups when the Game Boy does not leave a long pause
 
 
 @rp2.asm_pio(out_init=rp2.PIO.OUT_HIGH, in_shiftdir=rp2.PIO.SHIFT_LEFT, out_shiftdir=rp2.PIO.SHIFT_LEFT,
@@ -242,7 +243,8 @@ def main():
     usb.register(sys.stdin, select.POLLIN)
     char = bytearray(1)
     line = bytearray()
-    last = asked = time.ticks_ms()
+    last = asked = cleaned = time.ticks_ms()
+    keepers = stock, gauntlet           # made here and not in the loop, where it would use up the memory
     irq = None                          # how to turn the interrupts on again, while they are off
     gc.disable()                        # a collection could make us miss a byte, so only collect when idle
     while True:
@@ -270,7 +272,7 @@ def main():
             continue
 
         # Between bytes there is time for the next team, for the Mac, and for the page.
-        for keeper in (stock, gauntlet):        # one of them at most is on
+        for keeper in keepers:          # one of them at most is on
             try:
                 if keeper.work():
                     gc.collect()
@@ -298,8 +300,10 @@ def main():
         except Exception:               # such as no memory left. The game matters more than the page
             web.clear()
             gc.collect()
-        if quiet > 200:
+        if quiet > 200 or time.ticks_diff(time.ticks_ms(), cleaned) > CLEAN:
             gc.collect()
+            cleaned = time.ticks_ms()
+        if quiet > 200:
             if wifi:
                 wifi.work()
                 if wifi.restart:

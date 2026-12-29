@@ -69,6 +69,7 @@ class Whole:
     def __init__(self, sim, pico, box, page=PROJ / 'pico/page.gz', wifi=None):
         self.s, self.pico, self.box = sim, pico, box
         self.wires, self.extra, self.turns, self.off, self.offs = None, 0, 0, None, []
+        self.cleaned, self.dirty = None, 0      # the longest time without a memory clean-up, in ms
         self.go, self.stop, self.answers, self.failed, self.restarted = threading.Semaphore(0), threading.Semaphore(0), queue.Queue(), None, False
         self.usb, self.exposed, self.lock = Usb(), 0, threading.RLock()
         folder = pathlib.Path(tempfile.mkdtemp()); os.chdir(folder)     # the Pico's files. One Pico in each process
@@ -77,7 +78,7 @@ class Whole:
         main.SAVED, main.TEAM, main.THINK = 'pokemon.bin', 'team.bin', 'think.txt'
         main.Battle, main.Opponent = lambda: pico, self.opponent
         main.rp2.StateMachine, main.sys, main.print, main.time = self.new_wires, types.SimpleNamespace(stdin=self.usb), self.printed, self
-        main.gc = types.SimpleNamespace(collect=lambda: None, disable=lambda: None)     # a clean-up takes longer here than there
+        main.gc = types.SimpleNamespace(collect=self.collect, disable=lambda: None)     # a real one takes longer here than there
         main.disable_irq, main.enable_irq, main.reset = self.irq_off, self.irq_on, self.reset
         sys.modules['pico_engine'] = types.SimpleNamespace(Engine=lambda path: Engine())
         time.ticks_ms, time.ticks_diff = self.ticks_ms, self.ticks_diff
@@ -111,6 +112,8 @@ class Whole:
     def ticks_diff(self, a, b): return a - b
     def ticks_add(self, a, b): return a + b
     def sleep_ms(self, ms): assert self.off is None, 'it sleeps with the interrupts off, so for ever'; self.extra += ms
+    def collect(self):
+        now = self.ticks_ms(); self.dirty = max(self.dirty, now - (now if self.cleaned is None else self.cleaned)); self.cleaned = now
     def reset(self): self.restarted = True; raise SystemExit
     def irq_off(self): assert self.off is None; self.off = self.ticks_ms(); return 7
     def irq_on(self, state): assert state == 7; self.offs.append(self.ticks_ms() - self.off); self.off = None

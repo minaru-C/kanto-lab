@@ -98,6 +98,9 @@ While the two sides swap teams, the Game Boy sends a byte every 430 microseconds
 starts right after a few zeros, without any other sign. So `main.py` does nothing but listen after a zero: a memory
 clean-up (7 ms) or an answer to the Mac at that moment would garble the swap. The emulator tests cannot show this.
 
+The memory is only cleaned up when there is time for it: after a long pause, or once a second between two bytes. Nothing
+in the main loop may use memory in every pass. Even 16 bytes would fill all of it within seconds.
+
 Wi-Fi works in interrupts, which can come at any moment. So `main.py` turns them off after a zero, until the swap is over
 or for a tenth of a second if none begins. `whole_test.py` checks that this is so for every byte of a swap, and that
 they are never off for more than two seconds: it is 1.2 at most.
