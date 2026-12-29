@@ -62,6 +62,7 @@ class Guest:
     def __init__(self, sock):
         self.sock, self.since = sock, ticks_ms()
         self.heard = b""
+        self.todo, self.said = None, []         # commands, and the answers so far
         self.answer = None
         self.sent = 0
 
@@ -91,6 +92,8 @@ class Web:
                 return self.leave(guest)
             if guest.answer:
                 return self.speak(guest)
+            if guest.todo is not None:
+                return self.think(guest)
         for sock, _ in self.poll.ipoll(0):
             if sock is self.door:
                 self.welcome()
@@ -143,10 +146,18 @@ class Web:
                 fields[name.lower()] = value.strip()
             if len(body) < int(fields.get("content-length", "0")):
                 return False
-            guest.answer = self.find(method, path, fields, body)
+            guest.answer = self.find(guest, method, path, fields, body)
         except Exception as e:                  # whatever they sent, the Pico goes on
             guest.answer = refuse(str(e))
         guest.heard = b"-"
+        return True
+
+    def think(self, guest):
+        """Run one command, or pack the answers. All at once would take longer than the Game Boy waits for its next byte."""
+        if len(guest.said) < len(guest.todo):
+            guest.said.append(self.command(guest.todo[len(guest.said)]))
+            return False
+        guest.answer = reply(json.dumps(guest.said).encode())
         return True
 
     def speak(self, guest):
@@ -156,7 +167,8 @@ class Web:
             return e.errno != EAGAIN and self.leave(guest)
         return guest.sent >= len(guest.answer) and self.leave(guest)
 
-    def find(self, method, path, fields, body):
+    def find(self, guest, method, path, fields, body):
+        """The answer, or None after noting commands for think()."""
         # Other web pages in the same browser must not get in: they cannot come under our name, and not send JSON here
         if fields.get("host", "").split(":")[0].lower() not in self.names():
             return refuse("this is not the address of the Pico", "403 Forbidden")
@@ -164,7 +176,11 @@ class Web:
         if method == "POST" and path == "/ask":
             if fields.get("content-type") != "application/json":
                 return refuse("this is not from the page", "403 Forbidden")
-            return reply(json.dumps([self.command(line) for line in json.loads(body)]).encode())
+            lines = json.loads(body)
+            if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
+                return refuse("this is not a list of commands")
+            guest.todo = lines
+            return None
         if method == "GET" and path == "/":
             return reply((START % (self.parts, self.version)).encode(), "text/html; charset=utf-8", more=SAFE)
         if method == "GET" and path == "/page":

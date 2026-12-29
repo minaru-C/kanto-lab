@@ -70,6 +70,7 @@ class Whole:
         self.s, self.pico, self.box = sim, pico, box
         self.wires, self.extra, self.turns, self.off, self.offs = None, 0, 0, None, []
         self.cleaned, self.dirty = None, 0      # the longest time without a memory clean-up, in ms
+        self.did = self.most = 0                # commands and clean-ups in one pass of the main loop
         self.go, self.stop, self.answers, self.failed, self.restarted = threading.Semaphore(0), threading.Semaphore(0), queue.Queue(), None, False
         self.usb, self.exposed, self.lock = Usb(), 0, threading.RLock()
         folder = pathlib.Path(tempfile.mkdtemp()); os.chdir(folder)     # the Pico's files. One Pico in each process
@@ -102,7 +103,9 @@ class Whole:
     # What the program finds in place of the hardware
 
     def keep(self, start):
-        def init(web, *args, **more): self.web = web; start(web, *args, **more)
+        def init(web, run, *args, **more):
+            def counted(line): self.did += 1; return run(line)
+            self.web = web; start(web, counted, *args, **more)
         return init
 
     def opponent(self, trade, engine, think): self.box.think = think; return self.box
@@ -113,7 +116,7 @@ class Whole:
     def ticks_add(self, a, b): return a + b
     def sleep_ms(self, ms): assert self.off is None, 'it sleeps with the interrupts off, so for ever'; self.extra += ms
     def collect(self):
-        now = self.ticks_ms(); self.dirty = max(self.dirty, now - (now if self.cleaned is None else self.cleaned)); self.cleaned = now
+        self.did += 1; now = self.ticks_ms(); self.dirty = max(self.dirty, now - (now if self.cleaned is None else self.cleaned)); self.cleaned = now
     def reset(self): self.restarted = True; raise SystemExit
     def irq_off(self): assert self.off is None; self.off = self.ticks_ms(); return 7
     def irq_on(self, state): assert state == 7; self.offs.append(self.ticks_ms() - self.off); self.off = None
@@ -128,7 +131,7 @@ class Whole:
 
     def pause(self):
         """The program begins its main loop again."""
-        self.turns -= 1
+        self.turns -= 1; self.most, self.did = max(self.most, self.did), 0
         if self.turns < 0: self.stop.release(); self.go.acquire()
 
     def turn(self, n):

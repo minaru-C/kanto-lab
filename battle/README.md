@@ -105,6 +105,11 @@ Wi-Fi works in interrupts, which can come at any moment. So `main.py` turns them
 or for a tenth of a second if none begins. `whole_test.py` checks that this is so for every byte of a swap, and that
 they are never off for more than two seconds: it is 1.2 at most.
 
+Before a swap the bytes come every 15 ms, so `main.py` only does one thing before it looks at the Game Boy again: one
+command for the page, or one part of an answer, or a clean-up. All commands of a request at once took longer than that.
+On the real Pico the longest step of the web server takes 10 ms and a clean-up 12 ms, with a phone on the page. Recorded
+signals on spare pins then got every answer in time: 28 swaps, and a whole trade and battle.
+
 ## The page on the Pico
 
 The Pico has little memory and little time for it, so it only does two things. It hands out `page.gz` in small parts, and

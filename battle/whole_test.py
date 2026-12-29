@@ -29,6 +29,7 @@ def battle(_):
     out = [g.play()]; session_test.again(g); out.append(g.play()); stop.set()
     asked = [x for x in seen if x != 'page']; ends = asked[-1]
     assert g.s.late == 0 and w.exposed == 0, (g.s.late, w.exposed)
+    assert w.most == 1, 'too much at once: %d' % w.most
     assert len(asked) > 50 and 'page' in seen and all(a.startswith('OK') for x in asked for a in x), (len(asked), len(seen))
     assert ends[1].split()[1] == '2' and bytes.fromhex(ends[2][3:]) == bytes(g.pico.rx[:g.pico.count]), ends[1]
     return 'battles: %s, %d turns compared, %d answers to a phone and %d parts of the page meanwhile. Wi-Fi waited %d times, %d ms at most' % (
@@ -44,7 +45,7 @@ def trade(_):
     trade_test.enter_trade_center(s); trade_test.sit(s); trade_test.pick_and_trade(s, 0); suite.done(s)
     status, body, _ = w.meanwhile(w.get, '/ask', ['LOAD ' + second.hex(), 'OFFER']); assert json.loads(body) == ['OK loaded', 'OK ' + second.hex()], body
     trade_test.pick_and_trade(s, 0); suite.done(s); stop.set(); names = [trade_test.text(m['nick']) for m in s.party()]
-    assert names[-1] == 'GENGAR' and p.trades == 2 and s.late == 0 and w.exposed == 0, (names, p.trades, s.late, w.exposed)
+    assert names[-1] == 'GENGAR' and p.trades == 2 and s.late == 0 and w.exposed == 0 and w.most == 1, (names, p.trades, s.late, w.exposed)
     return 'trades: %s, %d answers meanwhile. Wi-Fi waited %d times, %d ms at most' % (names, len(seen), len(w.offs), max(w.offs))
 
 
@@ -102,7 +103,7 @@ def strangers(_):
     assert get('/page?%s-%d' % (version, parts))[0] == get('/page?%s--1' % version)[0] == 404 and get('/page?%s-x' % version)[0] == 400
     # Commands that are not for Wi-Fi, and nonsense. Nothing secret comes out
     answers = json.loads(get('/ask', ['WIFI', 'WIFI {"use": "off"}', 'WIRES', '', ' WIFI', 'wifi', 'LOAD xx', 'LOAD', 'TEAM 00', 'THINK x', 'STORE 0 zz', 'GAUNTLET x', 'STOCK a b'])[1])
-    assert all(a.startswith('ERR') for a in answers) and not w.web.run.__closure__[-1].cell_contents.restart and PATIENT['own'][1] not in str(answers), answers
+    assert all(a.startswith('ERR') for a in answers) and json.load(open('wifi.json')) == PATIENT and PATIENT['own'][1] not in str(answers), answers
     for sent in (b'{', b'5', b'[5]', b'null', b'[null]', b'\xff\xfe', b'"STATUS"'): status, body, _ = get('/ask', sent); assert status in (200, 400) and b'OK' not in body, (sent, status, body)
     # Broken, endless and silent connections. Afterwards everything still works
     def raw(data, close=True):

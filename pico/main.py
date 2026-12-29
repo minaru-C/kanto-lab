@@ -245,6 +245,7 @@ def main():
     line = bytearray()
     last = asked = cleaned = time.ticks_ms()
     keepers = stock, gauntlet           # made here and not in the loop, where it would use up the memory
+    litter = False                      # is there something to clean up?
     irq = None                          # how to turn the interrupts on again, while they are off
     gc.disable()                        # a collection could make us miss a byte, so only collect when idle
     while True:
@@ -271,7 +272,13 @@ def main():
         if quiet < 3 or urgent:
             continue
 
-        # Between bytes there is time for the next team, for the Mac, and for the page.
+        # Between bytes there is time for the next team, for the Mac, and for the page. But only for one thing at a time:
+        # the next byte can come after 15 ms, and a clean-up alone takes 7.
+        if litter or time.ticks_diff(time.ticks_ms(), cleaned) > CLEAN:
+            gc.collect()
+            cleaned = time.ticks_ms()
+            litter = False
+            continue
         for keeper in keepers:          # one of them at most is on
             try:
                 if keeper.work():
@@ -293,17 +300,15 @@ def main():
                 except Exception as e:
                     print("ERR", e)
                 line = bytearray()
-                gc.collect()            # 7 ms. While the game waits, the link is never quiet for long
+                litter = True           # while the game waits, the link is never quiet for long
         try:
             if web and web.work():
-                gc.collect()
+                litter = True
         except Exception:               # such as no memory left. The game matters more than the page
             web.clear()
-            gc.collect()
-        if quiet > 200 or time.ticks_diff(time.ticks_ms(), cleaned) > CLEAN:
-            gc.collect()
-            cleaned = time.ticks_ms()
+            litter = True
         if quiet > 200:
+            litter = True
             if wifi:
                 wifi.work()
                 if wifi.restart:

@@ -306,8 +306,8 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 - Blue, Yellow, Green and versions in other languages
 - Modified games that run the link port at double speed
 - Computers other than a Mac with Apple silicon
-- The page that the Pico serves by itself, with a real Pico and a real Game Boy. So far it only ran in a simulation of
-  both.
+- Battles and trades on a real Game Boy while a phone shows the page that the Pico serves by itself. So far the real
+  Pico served it to a phone while recorded signals took the place of the Game Boy.
 - The plain Pico 2, without Wi-Fi. It should work, but without that page.
 
 ## Similar projects
