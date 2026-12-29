@@ -45,7 +45,7 @@ sends becomes a Gengar. In Gen 1, Kadabra, Machoke and Graveler evolve this way 
 You build the Pokemon on a page on your computer:
 
 - **Any of the 151**, including Mew and the ones your version does not have
-- Any level from 5 to 100, and any four moves
+- Any level from 2 to 100, and any four moves
 - Its DVs: random, perfect, your own, or the ones that make it shiny if it ever gets to Gold, Silver or Crystal
 - Its stat experience, and its trainer's name and ID
 
@@ -138,10 +138,11 @@ Choose who the Pico plays as, on a web page or in a terminal. The Pico remembers
 
 This opens Kanto Lab in your browser. Pick an opponent there, sit down at the table in the game, and watch the battle:
 both teams' HP, every choice, and afterwards how likely you were to win and where another choice was better. The page
-does what the commands below do, and you can make a team of your own there. It fits a small touchscreen too.
+does what the commands below do, you can make a team of your own there, and it is where you [trade](#trade). It fits a
+small touchscreen too.
 
 The page runs on your computer, only your computer can open it, and it needs no internet. Only one program can use the
-Pico at a time, so stop `play.py` and the trade page first. Watching needs the engine built for your computer, see
+Pico at a time, so stop `play.py` first. Watching needs the engine built for your computer, see
 [battle/README.md](battle/README.md). Choosing an opponent does not, except for the difficulty Champion.
 
 ### In a terminal
@@ -242,14 +243,18 @@ The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform.
 
 ## Trade
 
-    python3 -m streamlit run mon_trade_UI.py
+    python3 kanto_lab_UI.py
 
-Build a Pokemon on the page that opens and send it to the Pico, then choose TRADE CENTER in the game. The page shows
-what the Pico and the Game Boy are doing. Stop `play.py` and `kanto_lab_UI.py` first, because only one program can use
-the Pico at a time.
+Open Trade on the page, make a Pokemon and put it on the Pico, then choose TRADE CENTER in the game. The page takes you
+through the steps on the Game Boy, and shows who you gave and what you got.
 
 - **Trades are real: the Pokemon you give away is gone.** Try it with one you do not mind losing.
-- Unlike the teams for battles, this page does not check whether a Pokemon can really have the moves you give it.
+- The Pico offers the same Pokemon every time, until you put another one on it.
+- Unlike the teams for battles, a Pokemon to trade can have any moves at any level. The page says so if Red, Blue and
+  Yellow could not give you one like it.
+
+The older trade page still works: `python3 -m streamlit run mon_trade_UI.py`. Stop `kanto_lab_UI.py` before you
+start it.
 
 ## How it works
 

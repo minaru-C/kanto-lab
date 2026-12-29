@@ -46,6 +46,7 @@ nav { display: flex; gap: 4px; margin-left: auto; background: var(--sunk); borde
 nav button { border: 0; background: none; min-height: 40px; padding: 0 16px; border-radius: 7px; }
 nav button[aria-current] { background: var(--card); color: var(--pick); font-weight: 600; }
 main { max-width: 1080px; margin: 0 auto; padding: 4px 20px 32px; }
+#trouble { margin-bottom: 16px; }
 .card { background: var(--card); border-radius: 14px; padding: 16px 18px; }
 .notice { background: var(--card); border-radius: 14px; padding: 14px 18px; border: 2px solid var(--alarm); }
 
@@ -85,6 +86,19 @@ main { max-width: 1080px; margin: 0 auto; padding: 4px 20px 32px; }
 .path i.done { background: var(--hp); border-color: var(--hp); }
 .path i.next { border: 2px solid var(--ink); }
 .path i.four { margin-left: 8px; }
+
+/* Trading */
+@media (max-width: 899px) { #offer .bezel { order: 1; } }
+.offer .name { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 17px; }
+.offer dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; }
+.offer dl div { display: flex; justify-content: space-between; gap: 8px; }
+.offer dd { margin: 0; }
+.todo { list-style: none; counter-reset: todo; display: grid; gap: 10px; }
+.todo li { counter-increment: todo; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; color: var(--soft); }
+.todo li::before { content: counter(todo); width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; }
+.todo li.done::before { content: "✓"; }
+.todo li[aria-current] { color: var(--ink); }
+.todo li[aria-current]::before { background: var(--main); border-color: var(--main); color: var(--main-ink); font-weight: 600; }
 
 /* Looking back */
 .chart { position: relative; }
@@ -144,6 +158,8 @@ select, input[type=text], input[type=number] { width: 100%; min-height: 44px; bo
 .mate { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .mate .field:first-child { grid-column: span 2; }
 .mate .field.off { align-self: end; }
+.mate.plain { border: 0; padding: 0; }
+#make .go { position: static; }
 @media (min-width: 640px) { .mate { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .battles { list-style: none; }
 .battles button { width: 100%; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 12px 4px; min-height: 48px; }
@@ -156,6 +172,7 @@ select, input[type=text], input[type=number] { width: 100%; min-height: 44px; bo
   header { padding: 8px 12px; }
   nav { width: 100%; }
   nav button { flex: 1; padding: 0 6px; }
+  nav button span { display: none; }
   main { padding: 4px 12px 24px; }
 }
 /* A small screen on the box itself */
@@ -182,12 +199,13 @@ select, input[type=text], input[type=number] { width: 100%; min-height: 44px; bo
   <nav aria-label="Pages">
     <button data-page="battle">Battle</button>
     <button data-page="choose">Opponent</button>
-    <button data-page="past">Past battles</button>
+    <button data-page="trade">Trade</button>
+    <button data-page="past">Past<span> battles</span></button>
   </nav>
 </header>
 <main>
+  <div id="trouble" class="notice" hidden></div>
   <section id="battle" class="stack" aria-label="Battle">
-    <div id="trouble" class="notice" hidden></div>
     <div id="opponent" class="card stack"></div>
     <div id="live"></div>
     <div id="news" class="card" hidden></div>
@@ -195,6 +213,10 @@ select, input[type=text], input[type=number] { width: 100%; min-height: 44px; bo
   <section id="choose" class="pick" aria-label="Choose an opponent" hidden>
     <div class="kinds" id="kinds"></div>
     <form id="form" class="card stack" novalidate></form>
+  </section>
+  <section id="trade" class="stack" aria-label="Trade" hidden>
+    <div id="offer"></div>
+    <form id="make" class="card stack" novalidate></form>
   </section>
   <section id="past" class="stack" aria-label="Past battles" hidden></section>
 </main>
@@ -372,7 +394,7 @@ function drawChart(choices, go) {
 
 // ---- The first page: what is going on ----
 
-let state = {version: -1}, options = null, live = null;
+let state = {version: -1}, options = null, live = null, page = 'battle';
 const drawn = {};
 function part(id, data, draw) {              // draw it again only if something in it has changed
   const now = JSON.stringify(data);
@@ -384,15 +406,16 @@ const pips = place => el('div', {class: 'path', role: 'img', 'aria-label': place
 function drawState() {
   const s = state, status = $('status'), on = s.connected;
   status.className = on ? 'on' : '';
-  const news = !on ? 'Pico not connected' : s.working ? 'Working' : s.going ? 'Battle going on' : 'Pico connected';
+  const news = !on ? 'Pico not connected' : s.working ? 'Working' : s.going ? 'Battle going on' : s.trade && s.trade.shown ? 'Trading' : 'Pico connected';
   if (status.textContent !== news) status.textContent = news;
-  part('trouble', [on, s.problem, s.watching], () => {
-    $('trouble').hidden = on && s.watching;
+  part('trouble', [on, s.problem, s.watching, page], () => {
+    $('trouble').hidden = on && (s.watching || page === 'trade') || page === 'choose' || page === 'past';
     $('trouble').replaceChildren(...(on ? [el('p', null, 'You can choose opponents, but to watch battles here you first have to build the engine for this computer. battle/README.md says how.')]
       : [el('h3', null, s.problem ? s.problem[0].toUpperCase() + s.problem.slice(1) + '.' : 'Looking for the Pico.'),
-         el('p', {class: 'soft'}, 'It has to be plugged in to this computer, and only one program can use it at a time. If play.py or the trade page is running, stop that one. This page keeps trying.')]));
+         el('p', {class: 'soft'}, 'It has to be plugged in to this computer, and only one program can use it at a time. If play.py or the older trade page is running, stop that one. This page keeps trying.')]));
   });
   part('opponent', [on, s.opponent, s.gauntlet, s.waiting, s.working, s.going, s.battle && s.battle.over, !!options], () => options && drawOpponent(s));
+  part('trade', [on, s.offer, s.offering, s.not_taken, s.trade, s.going], () => drawOffer(s));
   part('live', [s.battle, s.review], () => {
     if (!s.battle) return;
     if (!live) { live = battleView(); $('live').append(live.root); }
@@ -422,19 +445,83 @@ function drawOpponent(s) {
   $('opponent').replaceChildren(...parts, el('div', null, change));
 }
 
+// ---- Trading ----
+
+const STEPS = {'entering the Trade Center': 2, 'left the trade menu': 2, 'parties swapped, choose a Pokemon on the Game Boy': 3,
+               'trade declined on the Game Boy': 3, 'trade complete': 3, 'Pokemon chosen, confirm the trade': 4, 'trading': 5};
+const STATS = ['HP', 'ATTACK', 'DEFENSE', 'SPEED', 'SPECIAL'];
+const one = ([name, level]) => name + ' (level ' + level + ')';
+
+function offerScreen(p) {
+  const pair = (name, value) => el('div', null, el('dt', null, name), el('dd', null, value));
+  return el('div', {class: 'lcd offer'}, el('div', {class: 'name'}, el('span', null, words(p.pokemon).toUpperCase()), el('span', null, 'L' + p.level)),
+    el('dl', null, STATS.map((name, i) => pair(name, p.stats[i]))),
+    el('div', {class: 'said'}, p.moves.map(m => el('div', null, words(m).toUpperCase()))),
+    el('dl', null, pair('OT', p.trainer), pair('IDNo.', String(p.number).padStart(5, '0'))));
+}
+function drawOffer(s) {
+  const t = s.trade || {done: []}, there = t.loaded ? s.offer : null, p = s.offering || there, parts = [];
+  const step = s.connected && !s.going ? STEPS[t.message] || 1 : 0, last = step > 2 && t.done[t.done.length - 1];
+  const name = p && words(p.pokemon), old = s.connected && t.shown && there && JSON.stringify(t.shown) !== JSON.stringify(there) && step < 5;
+  if (s.not_taken) parts.push(el('p', {class: 'wrong', role: 'alert'}, 'The Pico did not take the Pokemon: ' + s.not_taken + '.'));
+  if (last) parts.push(el('h2', {class: 'won'}, 'You gave ' + one(last[1]) + ' and got ' + one(last[2]) + '!'));
+  if (s.offering) parts.push(el('h2', null, name + ' comes next'), el('p', {class: 'soft'}, !s.connected ? 'As soon as the Pico is connected.' : s.going ? 'As soon as this battle is over.' : step > 3 ? 'As soon as this trade is over.' : 'It is being put on the Pico.'));
+  else if (p) {
+    parts.push(last ? el('p', null, 'Next, the Pico offers you ' + name + '. You can trade as often as you like.') : el('h2', null, 'The Pico offers you ' + name));
+    if (p.impossible) parts.push(el('p', {class: 'small soft'}, 'You could not get it like this in Red, Blue and Yellow: ' + p.impossible + '. The trade works all the same.'));
+  } else if (t.loaded) parts.push(el('h2', null, 'The Pico has a Pokemon to trade'), el('p', {class: 'soft'}, 'This page does not know which one, because it was put there from another computer or with an earlier version.'));
+  else parts.push(el('h2', null, 'The Pico has nothing to trade yet'), el('p', null, 'Make a Pokemon below. The Pico remembers it, also without power or this computer.'));
+  if (t.loaded || s.offering) {
+    const item = (n, ...what) => el('li', {class: n < step ? 'done' : '', ...(n === step ? {'aria-current': 'step'} : {})}, el('div', null, what));
+    parts.push(el('ol', {class: 'todo'}, item(1, 'On the Game Boy, talk to the Cable Club attendant and choose TRADE CENTER.'), item(2, 'Sit down at the table.'),
+      item(3, 'Choose the Pokemon you give away, then TRADE.', step > 2 && t.party && el('div', {class: 'small'}, 'You have ' + mons(t.party) + '.')),
+      item(4, 'Confirm it with TRADE. ', el('strong', null, 'The Pokemon you give away is gone for good.'))));
+    if (step === 5) parts.push(el('p', null, el('strong', null, 'Trading. Do not switch anything off now.')));
+    if (old) parts.push(el('p', {class: 'wrong'}, 'The Game Boy still shows ' + words(t.shown.pokemon) + ' (level ' + t.shown.level + '). To get the new one, choose CANCEL there and sit down again.'));
+  }
+  if (s.connected && t.message && !s.going) parts.push(el('p', {class: 'small soft'}, 'The Pico says: ' + t.message + '.'));
+  if (t.done.length > (last ? 1 : 0)) parts.push(el('ul', {class: 'news'}, t.done.slice(-6).reverse().map(([time, gave, got]) => el('li', null, el('time', null, time), one(gave) + ' for ' + one(got)))));
+  const card = el('div', {class: 'card stack'}, parts);
+  $('offer').replaceChildren(p ? el('div', {class: 'fight'}, el('div', {class: 'bezel'}, el('div', {class: 'top'}, el('span', null, s.offering ? 'Not on the Pico yet' : 'On the Pico')), offerScreen(p)), card) : card);
+}
+
+function drawMake() {                        // only once, so that nothing you have filled in gets lost
+  if ($('make').firstChild) return;
+  const known = options.trade, p = state.trade && state.trade.loaded && state.offer || known.first;
+  const who = choice(known.pokemon.map(name => [name, words(name)]), p.pokemon), level = stepper(p.level, 2, 100, '', () => moves.learn());
+  const trainer = el('input', {type: 'text', maxlength: '10', value: p.trainer, autocomplete: 'off', spellcheck: 'false'});
+  const id = el('input', {type: 'number', min: '0', max: '65535', value: '' + p.number, inputmode: 'numeric'});
+  const moves = moveFields(() => ['/trade-moves', who.value, level.get()], known.moves);
+  const dvs = choice([['random', 'Random'], ['max', 'Perfect'], ['shiny', 'Shiny, if it ever gets to Gold, Silver or Crystal'], ['own', 'Choose them']], 'random');
+  const dv = ['Attack', 'Defense', 'Speed', 'Special'].map(name => [name, stepper(15, 0, 15)]);
+  const each = el('div', {class: 'fields', hidden: true}, dv.map(([name, s]) => field(name + ' DV', s)));
+  const training = choice(known.training.map(t => [t, {none: 'None, as if just caught', full: 'Full, the most there is'}[t] || title(t)]), p.training);
+  dvs.addEventListener('change', () => { each.hidden = dvs.value !== 'own'; });
+  who.addEventListener('change', () => moves.learn([]));
+  moves.learn(p.moves).catch(() => {});
+  $('make').replaceChildren(el('h2', null, 'Make a Pokemon'),
+    el('div', {class: 'mate plain'}, field('Pokemon', who), field('Level', level), field('Its trainer', trainer), ...moves.map((s, i) => field('Move ' + (i + 1), s))),
+    el('details', null, el('summary', null, 'More settings'), el('div', {class: 'stack', style: 'padding-top: 12px'},
+      el('div', {class: 'fields'}, field('Trainer\'s ID number', id, 'With your own ID it always obeys you. With another one, high levels need badges.'),
+        field('DVs, what it was born with', dvs), field('Stat experience, its training', training)), each)),
+    submit('Put it on the Pico', () => ({pokemon: who.value, level: level.get(), moves: moves.get(), trainer: trainer.value.trim(), number: id.value === '' ? null : +id.value,
+      dvs: dvs.value === 'own' ? dv.map(([, s]) => s.get()) : dvs.value, training: training.value}), null, 'make', '/trade', 'trade'));
+}
+
 async function listen() {
   for (;;) {
     try {
       state = await get('/state?seen=' + state.version);
       if (!options) options = await get('/options');
       drawState();
+      if (page === 'trade') drawMake();
     } catch (e) {
       state = {...state, version: -1, connected: false};
       $('status').className = ''; $('status').textContent = 'Kanto Lab is not running';
-      $('trouble').hidden = false; $('opponent').hidden = true;
+      $('trouble').hidden = false; $('opponent').hidden = true; $('offer').replaceChildren();
       $('trouble').replaceChildren(el('h3', null, e instanceof TypeError ? 'Kanto Lab is not running.' : explain(e)),
         el('p', {class: 'soft'}, 'Start it again in a terminal with python3 kanto_lab_UI.py, and this page goes on by itself. The Pico plays without it too.'));
-      delete drawn.trouble; delete drawn.opponent;
+      delete drawn.trouble; delete drawn.opponent; delete drawn.trade;
       await new Promise(done => setTimeout(done, 1500));
     }
   }
@@ -480,17 +567,34 @@ function tiles(name, list, value, changed) { // list: [[value, title, detail, te
   return el('div', {class: 'grid ' + name, role: 'radiogroup'}, list.map(([v, head, side, text]) => el('label', {class: 'tile'},
     el('input', {type: 'radio', name, value: v, checked: v === value, onchange: () => changed(v)}), el('b', null, head, el('span', null, side)), el('span', {class: 'small soft'}, text))));
 }
-function submit(text, make, extra) {         // the button at the end. make() returns what to send, or null
+function moveFields(ask, all) {              // four of the moves that ask() [address, Pokemon, level] can know. all: others are allowed too
+  const moves = Array.from({length: 4}, () => choice([['', 'None']], ''));
+  const list = names => names.map(k => el('option', {value: k}, words(k)));
+  moves.get = () => moves.map(s => s.value).filter(Boolean);
+  moves.learn = async keep => {              // which ones now? Without keep, the chosen ones stay
+    keep = keep || moves.get();
+    const asked = ask(), [can, usual] = await get(asked[0] + '?' + new URLSearchParams({pokemon: asked[1], level: asked[2]}));
+    if (String(asked) !== String(ask())) return;
+    keep = keep.filter(k => all || can.includes(k));
+    const now = keep.length ? keep : usual;
+    moves.forEach((s, i) => {
+      s.replaceChildren(el('option', {value: ''}, 'None'), ...(all ? [el('optgroup', {label: 'It can know these'}, list(can)), el('optgroup', {label: 'It could not know these in the games'}, list(all.filter(k => !can.includes(k))))] : list(can)));
+      s.value = now[i] || '';
+    });
+  };
+  return moves;
+}
+function submit(text, make, extra, form = 'form', path = '/choose', then = 'battle') {      // the button at the end. make() returns what to send
   const wrong = el('p', {class: 'wrong', role: 'alert'}), button = el('button', {type: 'submit', class: 'do'}, text);
   const send = async make => {
     wrong.textContent = '';
     try {
       const data = await make();
-      await post('/choose', data);
-      open('battle');
+      await post(path, data);
+      open(then);
     } catch (e) { wrong.textContent = explain(e); }
   };
-  $('form').onsubmit = e => { e.preventDefault(); send(make); };
+  $(form).onsubmit = e => { e.preventDefault(); send(make); };
   const bar = el('div', {class: 'go stack'}, wrong, el('div', {class: 'row'}, button, extra && extra(send)));
   bar.name = text => { button.textContent = text; };
   return bar;
@@ -555,27 +659,19 @@ const FORMS = {
     function mate(who, at, known) {
       const m = {who: choice(options.pokemon.map(([p]) => [p, words(p)]), who)};
       const lowest = () => options.pokemon.find(([p]) => p === m.who.value)[1];
-      m.level = stepper(at, lowest(), 100, '', () => learn());
-      m.moves = Array.from({length: 4}, () => choice([['', 'None']], ''));
+      m.level = stepper(at, lowest(), 100, '', () => m.moves.learn());
+      m.moves = moveFields(() => ['/moves', m.who.value, m.level.get()]);
       m.remove = el('button', {type: 'button', class: 'other', onclick: () => { team.splice(team.indexOf(m), 1); m.box.remove(); count(); }}, 'Remove');
-      async function learn(keep) {           // which moves can it know now?
-        keep = keep || m.moves.map(s => s.value).filter(Boolean);
-        const asked = m.who.value + m.level.get(), [can, usual] = await get('/moves?' + new URLSearchParams({pokemon: m.who.value, level: m.level.get()}));
-        if (asked !== m.who.value + m.level.get()) return;
-        keep = keep.filter(k => can.includes(k));
-        const now = keep.length ? keep : usual;
-        m.moves.forEach((s, i) => { s.replaceChildren(el('option', {value: ''}, 'None'), ...can.map(k => el('option', {value: k}, words(k)))); s.value = now[i] || ''; });
-      }
-      m.who.addEventListener('change', () => { m.level.limit(lowest()); learn([]); });
+      m.who.addEventListener('change', () => { m.level.limit(lowest()); m.moves.learn([]); });
       m.box = el('div', {class: 'mate'}, field('Pokemon', m.who), field('Level', m.level), el('div', {class: 'field off'}, m.remove), ...m.moves.map((s, i) => field('Move ' + (i + 1), s)));
       team.push(m); list.append(m.box); count();
-      learn(known).catch(() => {});
+      m.moves.learn(known).catch(() => {});
     }
     options.own.team.forEach(([who, level, known]) => mate(who, level, known));
     return [el('h2', null, 'Your own team'), el('p', null, 'The Pico battles you with this team. It only takes Pokemon that are possible in Red, Blue and Yellow.'),
       el('div', {class: 'fields'}, field('Trainer name', name), field('How far the AI thinks', skill), field('How good the Pokemon are', stats)), list, el('div', null, add),
       submit('Save and battle this team', async () => {
-        const mine = {name: name.value.trim(), team: team.map(m => [m.who.value, m.level.get(), m.moves.map(s => s.value).filter(Boolean)])};
+        const mine = {name: name.value.trim(), team: team.map(m => [m.who.value, m.level.get(), m.moves.get()])};
         await post('/own', mine);
         options.own = mine;
         return {opponent: null, skill: skill.value || null, stats: stats.value};
@@ -592,26 +688,28 @@ function drawForm() {
 // ---- Past battles ----
 
 async function drawPast(id) {
-  const page = $('past');
+  const list = $('past');
   try {
     if (id) {
       const battle = await get('/battle?' + new URLSearchParams({id})), view = battleView();
-      page.replaceChildren(el('div', {class: 'row'}, el('button', {type: 'button', class: 'other', onclick: () => drawPast()}, 'All battles'), el('h2', null, when(id))), view.root);
+      list.replaceChildren(el('div', {class: 'row'}, el('button', {type: 'button', class: 'other', onclick: () => drawPast()}, 'All battles'), el('h2', null, when(id))), view.root);
       view.show(battle, battle.review);
       return scrollTo(0, 0);
     }
     const battles = await get('/battles');
-    page.replaceChildren(battles.length ? el('ul', {class: 'battles card'}, battles.map(b => el('li', null, el('button', {type: 'button', onclick: () => drawPast(b.id)},
+    list.replaceChildren(battles.length ? el('ul', {class: 'battles card'}, battles.map(b => el('li', null, el('button', {type: 'button', onclick: () => drawPast(b.id)},
         el('b', {class: RESULTS[b.result][1]}, RESULTS[b.result][0]), el('span', null, b.you + ' against ' + b.opponent), el('span', {class: 'when small soft'}, when(b.id))))))
       : el('p', {class: 'card'}, 'No battle is saved yet. Every battle is saved while this page or play.py is running.'));
-  } catch (e) { page.replaceChildren(el('p', {class: 'card wrong'}, explain(e))); }
+  } catch (e) { list.replaceChildren(el('p', {class: 'card wrong'}, explain(e))); }
 }
 
 function open(name) {
-  for (const page of ['battle', 'choose', 'past']) $(page).hidden = page !== name;
+  page = name;
+  for (const other of ['battle', 'choose', 'trade', 'past']) $(other).hidden = other !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.page === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if (name === 'choose' && options) drawForm();
   if (name === 'past') drawPast();
+  if (options) { drawState(); if (name === 'trade') drawMake(); }
   scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => open(b.dataset.page)));

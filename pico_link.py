@@ -1,9 +1,10 @@
 """Load Pokemon onto the trade Pico from the Mac.
 
-mon_trade_UI.py uses send() and status(). From a terminal:
+The web pages use send() and status(). From a terminal:
     python3 pico_link.py          what the Pico is doing right now
     python3 pico_link.py wires    check the wiring to the Game Boy
 """
+import pathlib
 import sys
 
 import serial
@@ -11,6 +12,7 @@ from serial.tools import list_ports
 
 
 BUSY = "the Pico was unplugged or is busy with another program"
+OFFER = pathlib.Path(__file__).parent / "last_offer.bin"    # the Pokemon this computer put on the Pico last
 
 
 class Pico:
@@ -53,12 +55,14 @@ def ask(command, timeout=5):
         return pico.ask(command)
 
 
-def send(trade_block, trainer_name):
+def send(trade_block, trainer_name, ask=ask):
     """Load a Pokemon: the 404 bytes from generate_trade_block and the 11 from get_TRAINER_name.
 
     The trainer name is also who the Game Boy shows as your link partner.
     """
-    ask("LOAD " + (bytes(trainer_name) + bytes(trade_block)).hex())
+    block = bytes(trainer_name) + bytes(trade_block)
+    ask("LOAD " + block.hex())
+    OFFER.write_bytes(block)                # the Pico cannot tell us later which one it has
 
 
 def status():

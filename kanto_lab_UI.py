@@ -1,13 +1,14 @@
-"""Kanto Lab as a web page: choose who the Pico plays as, watch the battles, and look back at them.
+"""Kanto Lab as a web page: choose who the Pico plays as, watch the battles, look back at them, and trade.
 
     python3 kanto_lab_UI.py                 opens the page in your browser
     python3 kanto_lab_UI.py --no-browser    only starts it, for example for a box with its own screen
 
-It does the same as battle/play.py, with the same code (battle/lab.py). Only one of them can use the Pico at a time.
+For battles it does the same as battle/play.py, with the same code (battle/lab.py). Trades are in battle/trading.py.
+Only one program can use the Pico at a time.
 The page itself is kanto_lab_UI.html. Only this computer can open it. Stop it with Ctrl-C at any time, even during a
 battle: the Pico plays by itself.
 """
-import argparse, functools, http.server, json, pathlib, socketserver, sys, threading, time, types
+import argparse, functools, http.server, json, pathlib, random, socketserver, sys, threading, time, types
 import urllib.parse, webbrowser
 
 HERE = pathlib.Path(__file__).parent
@@ -15,8 +16,10 @@ sys.path[:0] = [str(HERE), str(HERE / 'battle')]
 import lab
 import legal
 import pico_link
+import trading
 from battle_link import Engine, Match
 from gen1_duel import party_of
+from gen1_trade import NAME_LEN
 from opponents import DIFFICULTIES, ELITE_FOUR, GAUNTLET, SKILLS, STATS, TEAMS, TRAINERS, lowest_level
 
 PORT = 8151
@@ -28,16 +31,21 @@ SETTINGS = dict(opponent=None, level=None, size=None, difficulty=None, team=None
                 latest=False, restart=False)
 ALLOWED = dict(opponent=[*TRAINERS, 'random', 'stored', 'gauntlet'], difficulty=DIFFICULTIES, team=TEAMS, skill=SKILLS,
                stats=STATS)
+OLD_PAGE = 'the page and the program do not fit together. Reload the page'
 ADVICE = {                                      # when the Pico refuses a command
     'unknown command': 'The Pico has an older version of the program. Copy the new one to it, see README.md.',
     'no teams are stored': 'No teams are stored on the Pico yet. Choose Random teams, and tick the box to keep them there.',
 }
 
+# In the Trade Center, as the Pico says it
+SWAPPED, DECLINED = 'parties swapped, choose a Pokemon on the Game Boy', 'trade declined on the Game Boy'
+AGREED = 'Pokemon chosen, confirm the trade', 'trading'
+
 
 def settings(sent):
     """What the page sent, as lab.choose() wants it. A ValueError if it makes no sense."""
     if not isinstance(sent, dict) or set(sent) - set(SETTINGS):
-        raise ValueError('the page and the program do not fit together. Reload the page')
+        raise ValueError(OLD_PAGE)
     args = types.SimpleNamespace(**{**SETTINGS, **sent})
     for name, choices in ALLOWED.items():
         if getattr(args, name) is not None and getattr(args, name) not in choices:
@@ -59,9 +67,12 @@ class Lab:
     def __init__(self, connect=pico_link.Pico):
         self.connect, self.news = connect, threading.Condition()
         self.state = dict(version=0, connected=False, problem=None, opponent=None, gauntlet=None, waiting=None, working=False,
-                          going=False, messages=[], battle=None, review=None, watching=True)
+                          going=False, messages=[], battle=None, review=None, watching=True,
+                          offer=None, offering=None, not_taken=None, trade=None)
         self.args = None                        # an opponent chosen on the page, that we have not prepared yet
         self.change = None                      # what lab.choose() made of it
+        self.block = None                       # a Pokemon to trade, made on the page, that the Pico does not have yet
+        self.party, self.count, self.traded, self.next_look = None, 0, [], 0       # in the Trade Center
         self.wake = threading.Event()
 
     # The other threads use these
@@ -87,6 +98,13 @@ class Lab:
         self.set(waiting=lab.own_team()[0] if args.opponent is None else args.opponent.upper())
         self.wake.set()
 
+    def offer(self, sent):
+        if not isinstance(sent, dict) or set(sent) != set(trading.FIRST):
+            raise ValueError(OLD_PAGE)
+        self.block = block = trading.build(**sent)
+        self.set(offering=trading.read(block), not_taken=None)
+        self.wake.set()
+
     # The rest is for the thread with the Pico
 
     def run(self):
@@ -109,6 +127,8 @@ class Lab:
             match = Unseen(ask)
         self.set(watching=isinstance(match, Match))
         self.look_at_pico(ask)
+        self.set(offer=trading.last_offer())
+        self.look_at_trade(ask)
         if self.change is None and self.state['gauntlet'] and self.state['gauntlet']['on']:
             self.change = lab.gauntlet(say=self.say)        # it goes on, and we only say how
         if self.change:
@@ -132,6 +152,10 @@ class Lab:
         self.set(going=match.going)
         if match.duel and not match.duel.over and not match.going:
             self.cut_off()
+        if not match.going and (self.block or time.monotonic() > self.next_look):
+            self.look_at_trade(ask)
+            if self.block and self.state['trade']['message'] not in AGREED:
+                self.bring_offer(ask)
         if self.args:
             args, self.args = self.args, None
             self.set(working=True)
@@ -181,6 +205,39 @@ class Lab:
         except ValueError:                      # none is stored, or the Pico has an older program
             pass
         self.set(opponent=opponent, gauntlet=place)
+
+    def look_at_trade(self, ask):
+        """What the Pico says about trades. There is no news about them during a battle."""
+        loaded, count, message = ask('STATUS').split(' ', 2)
+        before, now = self.state['trade'], dict(loaded=loaded == '1', count=int(count), message=message)
+        if message != SWAPPED:
+            shown = before and before['shown'] if message in (*AGREED, DECLINED) else None
+        elif before and {**before, **now} == before:
+            shown = before['shown']
+        else:                                   # the Game Boy has just sent its party, before the first trade or after one
+            shown = self.state['offer']
+            try:
+                party = trading.Party(bytes.fromhex(ask('PARTIES')))
+                done = self.party and self.party.trade(party)
+                if done and self.count == int(count) - 1:
+                    self.traded = (self.traded + [[time.strftime('%H:%M'), *done]])[-NEWS:]
+                self.party, self.count = party, int(count)
+            except ValueError:                  # not all of it has arrived. The trade itself does not need us
+                self.party = None
+        # shown: what the Game Boy got from us. If that is not our offer any more, the player has to sit down again
+        self.set(trade=dict(now, shown=shown, party=self.party.names() if shown and self.party else None, done=self.traded))
+        self.next_look = time.monotonic() + 0.3
+
+    def bring_offer(self, ask):
+        block = self.block
+        try:
+            pico_link.send(block[NAME_LEN:], block[:NAME_LEN], ask)
+            self.set(offer=trading.read(block))
+        except ValueError as e:
+            self.set(not_taken=str(e))
+        if self.block is block:                 # nobody has made another one in the meantime
+            self.block = None
+            self.set(offering=None)
 
     def show(self, match, path, what):
         over = match.duel.over
@@ -283,7 +340,9 @@ def options():
                           for who, (skill, team) in TRAINERS.items()],
                 difficulties=DIFFICULTIES, wins=WINS, teams=TEAMS, skills=list(SKILLS), stats=STATS, gauntlet=GAUNTLET, four=ELITE_FOUR,
                 pokemon=pokemon(), own=dict(name=name, team=team), last=dict(size=size, level=level),
-                store=[lab.team_store.TEAMS, lab.team_store.BEST])
+                store=[lab.team_store.TEAMS, lab.team_store.BEST],
+                trade=dict(pokemon=sorted(legal.DATA), moves=trading.MOVES,
+                           training=list(trading.TRAINING), first={**trading.FIRST, 'number': random.randint(1, 65535)}))
 
 
 # The web server
@@ -299,6 +358,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.answer({'/state': lambda: self.lab.look(int(ask.get('seen', -1))),
                      '/options': options,
                      '/moves': lambda: moves(ask.get('pokemon'), int(ask.get('level', 0))),
+                     '/trade-moves': lambda: trading.moves(ask.get('pokemon'), int(ask.get('level', 0))),
                      '/battles': saved_battles,
                      '/battle': lambda: saved_battle(ask.get('id'))}.get(url.path))
 
@@ -309,7 +369,8 @@ class Page(http.server.BaseHTTPRequestHandler):
         def own():
             sent = read()
             lab.save_own_team(str(sent['name']), [(str(who), int(level), [str(m) for m in known]) for who, level, known in sent['team']])
-        self.answer({'/choose': lambda: self.lab.choose(read()), '/own': own}.get(self.path), json_only=True)
+        self.answer({'/choose': lambda: self.lab.choose(read()), '/own': own,
+                     '/trade': lambda: self.lab.offer(read())}.get(self.path), json_only=True)
 
     def answer(self, find, json_only=False):
         # Other web pages in the same browser must not get in: they cannot send JSON here, and not under our name

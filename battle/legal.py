@@ -85,12 +85,12 @@ def problem(name, level, moves):
         return '%s cannot know %s together at level %d' % (name, ', '.join(moves), level)
 
 
-def fit(name, level, moves=()):
+def fit(name, level, moves=(), among=OURS):
     """Up to four moves it can know together: those of the given ones, then the last ones it learned by itself."""
     learned = [m for stage in family(name) for m in sum((s[1] for s in DATA[stage]['starts']), [])]
     learned += [m for at, m in sorted((x for stage in family(name) for x in DATA[stage]['levels']), key=lambda x: x[0])]
     picked = []
     for m in [*moves, *reversed(learned)]:
-        if len(picked) < 4 and m in OURS and m not in picked and can_know(name, level, picked + [m]):
+        if len(picked) < 4 and m in among and m not in picked and can_know(name, level, picked + [m]):
             picked.append(m)
     return picked

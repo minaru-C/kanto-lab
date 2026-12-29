@@ -33,15 +33,15 @@ table = lambda name: json.load(open(PROJ / name, encoding='utf-8'))
 MOVES, BYTES = table('moves_with_pp.json'), {c: int(b) for b, c in table('char_byte.json').items()}
 MOVE_NAMES = {m['id']: name.replace('_', ' ').upper() for name, m in MOVES.items()}
 LETTERS = {b: c for c, b in BYTES.items()}
-BY_NUMBER = {i: name for name, i in table('species.json').items()}
+BASE, IDS, TYPES = table('species_to_cr_type_growth_base_stats.json'), table('species.json'), table('type.json')
+TYPED = {s: [rate, TYPES[a], TYPES[b], growth, stats] for s, (rate, a, b, growth, stats) in BASE.items()}
+BY_NUMBER = {i: name for name, i in IDS.items()}
 
 
 # Teams
 
 def build_team(team=TEAM, name=NAME, stats='trainer'):
     """11-byte trainer name + 404-byte party block. A ValueError if one of the Pokemon is impossible."""
-    base, ids, types = table('species_to_cr_type_growth_base_stats.json'), table('species.json'), table('type.json')
-    typed = {s: [rate, types[a], types[b], growth, stats] for s, (rate, a, b, growth, stats) in base.items()}
     if not 1 <= len(team) <= 6:
         raise ValueError('a team has 1 to 6 Pokemon')
     trainer = bytes(tb.get_TRAINER_name(name, BYTES))
@@ -51,9 +51,9 @@ def build_team(team=TEAM, name=NAME, stats='trainer'):
         if wrong:
             raise ValueError(wrong)
         moves = (moves + [''] * 4)[:4]
-        stat_exp, dvs = quality(stats, who, level, typed[who][3])
-        mons += bytes(tb.generate_mon_block(base, ids, typed, MOVES, who, *moves, 1, *stat_exp, *dvs, level))
-        species += bytes([ids[who]])
+        stat_exp, dvs = quality(stats, who, level, TYPED[who][3])
+        mons += bytes(tb.generate_mon_block(BASE, IDS, TYPED, MOVES, who, *moves, 1, *stat_exp, *dvs, level))
+        species += bytes([IDS[who]])
         nicks += bytes(tb.get_mon_nickname(who, BYTES))
     n = len(team)
     return (trainer + bytes([n]) + (species + b'\xFF').ljust(7, b'\0') + mons.ljust(6 * 44, b'\0')

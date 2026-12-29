@@ -17,7 +17,8 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
 | `lab.py` | What `play.py` and the web page share: sets the Pico's opponent, follows and saves the battles, looks back at them |
 | `play.py` | All of that in a terminal |
-| `../kanto_lab_UI.py` | All of that on a web page. It only needs Python itself, and answers only this computer |
+| `trading.py` | Makes the Pokemon that the Pico offers for a trade, and finds out who was traded for whom |
+| `../kanto_lab_UI.py` | Battles and trades on a web page. It only needs Python itself, and answers only this computer |
 | `../kanto_lab_UI.html` | The page |
 | `opponents.py` | The trainers, the difficulties, the skill levels, and how good the Pokemon are (`--stats`) |
 | `legal.py` | What each Pokemon can know at which level, and the lowest level it can have |
@@ -68,7 +69,7 @@ for each point of experience since the lowest level the Pokemon can be caught at
     python3 sync_test.py 40 --switch 0.4     # switch Pokemon more often
     python3 session_test.py                  # running away, rematches, a slow AI, a noisy wire
     python3 box_test.py                      # a small party against the AI, random teams, watching on the Mac, trouble
-    python3 ui_test.py                       # the web page's program: battles, a pulled cable, bad requests
+    python3 ui_test.py                       # the web page's program: battles, trades, a pulled cable
     cd sim && python3 suite.py               # trades still work
 
 The others need your own copy of the English Pokemon Red as `red.gb` and a save from it as `red.sav`, both in the main
