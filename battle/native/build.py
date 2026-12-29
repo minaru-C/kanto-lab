@@ -1,4 +1,4 @@
-"""Build box.zig for this Mac (box.dylib) and for the Pico (../../pico/engine.bin).
+"""Build box.zig for this Mac (box.dylib), for the Pico (../../pico/engine.bin) and for browsers (box.wasm).
 
 engine.bin is machine code that runs from wherever the Pico has room for it. The few places that hold an
 absolute address are listed in front of it. They are found by building it for two addresses and comparing.
@@ -28,6 +28,8 @@ def image(tmp, base):
     return out.read_bytes()
 
 
+run('build-exe', '-target', 'wasm32-freestanding', '-O', 'ReleaseSmall', '-fstrip', '-fsingle-threaded', '-fno-entry', '--export=box',
+    '--export=__heap_base', f'-femit-bin={HERE}/box.wasm', *modules)
 run('build-lib', '-dynamic', '-O', 'ReleaseFast', f'-femit-bin={HERE}/box.dylib', *modules)
 with tempfile.TemporaryDirectory() as d:
     d = pathlib.Path(d)

@@ -5,17 +5,19 @@ Wiring, through the 3.3 V side of the level shifter:
     GP1 -> A2 -> Game Boy SI   data to the Game Boy
     GP2 <- A4 <- Game Boy clock
 
-Runs by itself at power-up. The Mac sends it one-line commands over USB (see command()).
+Runs by itself at power-up. The Mac sends it one-line commands over USB (see command()), and the page that it serves
+over Wi-Fi (see web.py) sends the same ones.
 After editing, copy the files in this folder to the Pico and restart it:
-    python3 -m mpremote cp pico/*.py pico/engine.bin : + reset
+    python3 -m mpremote cp pico/*.py pico/engine.bin pico/page.gz : + reset
 """
 import gc
+import json
 import select
 import sys
 import time
 
 import rp2
-from machine import Pin, mem32
+from machine import Pin, disable_irq, enable_irq, mem32, reset
 
 from gen1_battle import Battle, BATTLE
 from gen1_duel import Opponent, check_team
@@ -133,8 +135,8 @@ def saved(name):
         return None
 
 
-def command(line, link, trade, opponent, stock, gauntlet):
-    """Run one command from the Mac and return the answer."""
+def command(line, link, trade, opponent, stock, gauntlet, wifi=None):
+    """Run one command from the Mac or the page and return the answer."""
     word, _, arg = line.partition(" ")
     if word == "LOAD":                  # trainer name + trade block, as hex
         block = bytes.fromhex(arg)
@@ -142,6 +144,8 @@ def command(line, link, trade, opponent, stock, gauntlet):
         with open(SAVED, "wb") as f:
             f.write(block)
         return "OK loaded"
+    if word == "OFFER":                 # what it offers for a trade, in the same form as LOAD
+        return "OK " + (trade.offer or b"").hex()
     if word == "STATUS":
         return "OK %d %d %s" % (trade.trade_tx is not None, trade.trades, trade.message)
     if word == "TEAM":                  # our team for battles, in the same form as LOAD
@@ -182,7 +186,9 @@ def command(line, link, trade, opponent, stock, gauntlet):
         return "OK thinking %d battles ahead" % n
     if word == "GAME":                  # battle number, is it still going, every swap so far
         return "OK %d %d %s" % (trade.battles, trade.state == BATTLE, bytes(trade.log).hex())
-    if word == "PARTIES":               # what the Game Boy sent before the battle
+    if word == "BATTLE":                # what it takes to follow the last battle, also after it: its number, what the Game
+        return "OK %d %s %s" % (opponent.number, opponent.raw.hex(), opponent.team.hex())     # Boy sent before it, our team
+    if word == "PARTIES":               # what the Game Boy sent when it sat down last, also for a trade
         return "OK " + bytes(trade.rx[:trade.count]).hex()
     if word == "OURS":                  # the team we battle with
         return "OK " + (trade.team or b"").hex()
@@ -190,7 +196,29 @@ def command(line, link, trade, opponent, stock, gauntlet):
         falls = count_pulses(link)
         link.start(trade.first)
         return "OK %d %d %d" % tuple(falls)
+    if word == "WIFI":                  # how to get to the page, or new settings for that, see wifi.change()
+        if not wifi:
+            raise ValueError("this Pico has no Wi-Fi, or it did not start")
+        if arg:
+            if trade.state == BATTLE:
+                raise ValueError("a battle is going on")
+            wifi.change(json.loads(arg))        # the Pico restarts in a moment
+        return "OK " + wifi.status()
     return "ERR unknown command"
+
+
+def start_wifi(run):
+    """(Wifi, Web), or None for what does not work. The Pico can do without them."""
+    wifi = web = None
+    try:
+        from wifi import Wifi
+        wifi = Wifi()
+        if wifi.net:
+            from web import Web
+            web = Web(run, wifi.names)
+    except Exception as e:
+        print("ERR no web page:", e)
+    return wifi, web
 
 
 def main():
@@ -206,6 +234,8 @@ def main():
     opponent = Opponent(trade, Engine("engine.bin"), int(saved(THINK) or 3000))
     stock, gauntlet = Stock(trade, opponent), Gauntlet(trade, opponent)
     link = Link(SI, SO, CLK)
+    run = lambda line: command(line, link, trade, opponent, stock, gauntlet, wifi)
+    wifi, web = start_wifi(run)         # before the link, because it takes a second or two
     link.start(trade.first)
 
     usb = select.poll()
@@ -213,6 +243,7 @@ def main():
     char = bytearray(1)
     line = bytearray()
     last = asked = time.ticks_ms()
+    irq = None                          # how to turn the interrupts on again, while they are off
     gc.disable()                        # a collection could make us miss a byte, so only collect when idle
     while True:
         if link.sm.rx_fifo():
@@ -220,6 +251,14 @@ def main():
             last = time.ticks_ms()
             continue
         quiet = time.ticks_diff(time.ticks_ms(), last)
+        # After a few zeros a data block can start, without any other sign. In one, a byte waits 340 us for its answer, and
+        # Wi-Fi can take longer than that for what it has just heard. So it has to wait, for a second at most.
+        urgent = trade.busy or quiet < 100 and link.last == 0
+        if urgent and irq is None:
+            irq = disable_irq()
+        elif irq is not None and not urgent:
+            enable_irq(irq)
+            irq = None
         if trade.busy:
             if quiet > 500:
                 trade.abort()
@@ -227,10 +266,10 @@ def main():
             continue
         # Now the Game Boy sends a byte 60 times a second at most, so there is time to think.
         opponent.work()
-        if quiet < 3 or quiet < 100 and link.last == 0:
-            continue                    # after a few zeros a data block can start, without any other sign
+        if quiet < 3 or urgent:
+            continue
 
-        # Between bytes there is time for the next team, and for the Mac.
+        # Between bytes there is time for the next team, for the Mac, and for the page.
         for keeper in (stock, gauntlet):        # one of them at most is on
             try:
                 if keeper.work():
@@ -248,14 +287,26 @@ def main():
                 line.append(char[0])
             elif line:
                 try:
-                    print(command(line.decode(), link, trade, opponent, stock, gauntlet))
+                    print(run(line.decode()))
                 except Exception as e:
                     print("ERR", e)
                 line = bytearray()
                 gc.collect()            # 7 ms. While the game waits, the link is never quiet for long
+        try:
+            if web and web.work():
+                gc.collect()
+        except Exception:               # such as no memory left. The game matters more than the page
+            web.clear()
+            gc.collect()
         if quiet > 200:
             gc.collect()
+            if wifi:
+                wifi.work()
+                if wifi.restart:
+                    time.sleep_ms(200)  # so that the answer still gets out
+                    reset()
             last = time.ticks_ms()
+            link.last = None            # that zero was not the start of anything
 
 
 if __name__ == "__main__":

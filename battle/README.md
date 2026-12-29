@@ -15,6 +15,10 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `../pico/gen1_gauntlet.py` | Brings the trainers of the gauntlet one after the other, and remembers how far the player is |
 | `../pico/engine.bin` | The engine and the AI as machine code for the Pico, made from `native/box.zig` |
 | `../pico/pico_engine.py` | Loads and calls `engine.bin` |
+| `../pico/web.py`, `../pico/wifi.py` | The page that the Pico serves by itself, and its Wi-Fi |
+| `../pico/page.gz` | That page, made by `make_page.py` |
+| `on_pico.js` | What `kanto_lab_UI.py` does, in the browser, for that page |
+| `make_page.py` | Packs `../kanto_lab_UI.html`, `on_pico.js`, `native/box.wasm` and their data into `page.gz` |
 | `lab.py` | What `play.py` and the web page share: sets the Pico's opponent, follows and saves the battles, looks back at them |
 | `play.py` | All of that in a terminal |
 | `trading.py` | Makes the Pokemon that the Pico offers for a trade, and finds out who was traded for whom |
@@ -30,7 +34,8 @@ Setting up and playing is explained in the [main README](../README.md). This pag
 | `team_store.py` | Makes many teams, or the gauntlet, packs them and copies them to the Pico |
 | `review.py` | Works out the chance to win before each choice of a saved battle |
 | `battle_link.py` | Follows the Pico's battles for `lab.py`, with the Pico's own code |
-| `native/box.zig` | The engine and the AI in one small library, the same source for the Pico and the Mac |
+| `native/box.zig` | The engine and the AI in one small library, the same source for the Pico, the Mac and browsers |
+| `native/box.wasm` | It for browsers |
 | `native/mac_engine.py` | Calls that library on the Mac |
 | `native/get_engine.sh` | Downloads [pkmn/engine](https://github.com/pkmn/engine) (MIT license), commit 0d7a6e3, and applies the patch |
 | `one-gameboy.patch` | Five small changes so the engine always follows the one real Game Boy |
@@ -70,6 +75,8 @@ for each point of experience since the lowest level the Pokemon can be caught at
     python3 session_test.py                  # running away, rematches, a slow AI, a noisy wire
     python3 box_test.py                      # a small party against the AI, random teams, watching on the Mac, trouble
     python3 ui_test.py                       # the web page's program: battles, trades, a pulled cable
+    python3 whole_test.py                    # the Pico's whole program, with phones that keep asking. Is any byte late?
+    python3 page_test.py                     # does the Pico's page do the same as our programs? Only on a Mac
     cd sim && python3 suite.py               # trades still work
 
 The others need your own copy of the English Pokemon Red as `red.gb` and a save from it as `red.sav`, both in the main
@@ -90,6 +97,24 @@ The player's Pokemon can have any move.
 While the two sides swap teams, the Game Boy sends a byte every 430 microseconds or so and does not wait. The swap
 starts right after a few zeros, without any other sign. So `main.py` does nothing but listen after a zero: a memory
 clean-up (7 ms) or an answer to the Mac at that moment would garble the swap. The emulator tests cannot show this.
+
+Wi-Fi works in interrupts, which can come at any moment. So `main.py` turns them off after a zero, until the swap is over
+or for a tenth of a second if none begins. `whole_test.py` checks that this is so for every byte of a swap, and that
+they are never off for more than two seconds: it is 1.2 at most.
+
+## The page on the Pico
+
+The Pico has little memory and little time for it, so it only does two things. It hands out `page.gz` in small parts, and
+it answers `POST /ask`, a list of the same one-line commands as over USB, with a list of answers. Everything else happens
+in the browser, where `on_pico.js` takes the place of `kanto_lab_UI.py`: what a Pokemon can learn, making teams, following
+battles with the engine as WebAssembly, and looking back at them. `page_test.py` checks that both give the same.
+
+After a change in the page, in `on_pico.js` or in the data, run `python3 make_page.py` and copy `page.gz` to the Pico.
+
+- Only pages under the Pico's own address get answers, so other web pages that are open on the phone cannot get in.
+- `WIFI` and `WIRES` only work over USB.
+- An answer has to stay under about 2.6 KB. The Pico has 8 KB for everything on its way, and when that is full, sending
+  stops the whole program.
 
 ## Build the engine
 

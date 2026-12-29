@@ -127,7 +127,7 @@ class Lab:
             match = Unseen(ask)
         self.set(watching=isinstance(match, Match))
         self.look_at_pico(ask)
-        self.set(offer=trading.last_offer())
+        self.set(offer=trading.offered(ask))
         self.look_at_trade(ask)
         if self.change is None and self.state['gauntlet'] and self.state['gauntlet']['on']:
             self.change = lab.gauntlet(say=self.say)        # it goes on, and we only say how
@@ -215,7 +215,8 @@ class Lab:
         elif before and {**before, **now} == before:
             shown = before['shown']
         else:                                   # the Game Boy has just sent its party, before the first trade or after one
-            shown = self.state['offer']
+            shown = trading.offered(ask)        # it may have got another one over Wi-Fi
+            self.set(offer=shown)
             try:
                 party = trading.Party(bytes.fromhex(ask('PARTIES')))
                 done = self.party and self.party.trade(party)

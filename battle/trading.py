@@ -1,7 +1,7 @@
 """What the web page needs for trades: making the Pokemon that the Pico offers, and reading who was traded for whom.
 
-The Pico offers one Pokemon, again and again, until it gets another. It cannot say which one, so pico_link.send() keeps
-a copy on this computer. Any Pokemon with any moves is allowed. impossible() only says what the games could not give.
+The Pico offers one Pokemon, again and again, until it gets another. Any Pokemon with any moves is allowed. read() says
+what the games could not give.
 """
 import random
 
@@ -58,10 +58,13 @@ def read(block):
                 stats=[word(i) for i in (34, 36, 38, 40, 42)], impossible=(legal.problem(pokemon, level, moves) or '').replace('_', ' '))
 
 
-def last_offer():
-    """The Pokemon this computer put on the Pico last, as read() shows it. None if there was none."""
+def offered(ask):
+    """The Pokemon that the Pico offers, as read() shows it. None if there is none."""
     try:
-        block = pico_link.OFFER.read_bytes()
+        block = bytes.fromhex(ask('OFFER'))
+    except ValueError:                          # an older program on the Pico cannot say it. Take the last one from here
+        block = pico_link.OFFER.read_bytes() if pico_link.OFFER.exists() else b''
+    try:
         check_block(block)
         return read(block)
     except (OSError, ValueError):

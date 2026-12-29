@@ -3,9 +3,14 @@
 The web pages use send() and status(). From a terminal:
     python3 pico_link.py          what the Pico is doing right now
     python3 pico_link.py wires    check the wiring to the Game Boy
+    python3 pico_link.py wifi     how a phone, tablet or computer gets to the page on the Pico itself
+    python3 pico_link.py wifi home, wifi own, wifi off      use the Wi-Fi at home, the Pico's own, or none
 """
+import getpass
+import json
 import pathlib
 import sys
+import time
 
 import serial
 from serial.tools import list_ports
@@ -62,7 +67,7 @@ def send(trade_block, trainer_name, ask=ask):
     """
     block = bytes(trainer_name) + bytes(trade_block)
     ask("LOAD " + block.hex())
-    OFFER.write_bytes(block)                # the Pico cannot tell us later which one it has
+    OFFER.write_bytes(block)                # an older program on the Pico cannot tell us later which one it has
 
 
 def status():
@@ -101,12 +106,64 @@ def check_wires():
         print("The clock and the Game Boy's data-out are wired correctly.")
 
 
+def show_wifi():
+    """Say how to get to the page."""
+    wifi = json.loads(ask("WIFI"))
+    if wifi["now"] == "off":
+        print("The Pico's Wi-Fi is off.")
+        return
+    if wifi["now"] == "own":
+        if wifi["use"] == "home":
+            print(f"The Pico did not get into {wifi['home']!r}, so it made its own network. Is the password right? "
+                  "It only sees 2.4 GHz networks.")
+        name, password = wifi["own"]
+        print(f"1. On the phone, tablet or computer, join the Wi-Fi network {name!r}. Password: {password}")
+        print("   This network has no internet. If the device asks, stay connected to it.")
+        print(f"2. Open http://{wifi['address']} in the browser.")
+    elif wifi["in"]:
+        print(f"The Pico is in the Wi-Fi network {wifi['home']!r}. On a device in the same network, "
+              f"open http://{wifi['address']} or http://kantolab.local in the browser.")
+    else:
+        print(f"The Pico is trying to get into {wifi['home']!r}. Ask again in a moment.")
+
+
+def set_wifi(use):
+    """Change the Wi-Fi settings. The Pico restarts for that, and keeps everything it has stored."""
+    settings = {"use": use}
+    if use == "home":
+        settings["name"] = input("Name of your Wi-Fi network: ").strip()
+        settings["password"] = getpass.getpass("Its password (not shown, only stored on the Pico): ")
+    ask("WIFI " + json.dumps(settings))
+    print("The Pico restarts...")
+    end = time.time() + 60
+    time.sleep(4)
+    while True:                             # until it is back, and in the network or on its own
+        try:
+            wifi = json.loads(ask("WIFI"))
+            if wifi["use"] == use and (use == "off" or wifi["in"]):
+                break
+        except (ConnectionError, ValueError):
+            pass
+        if time.time() > end:
+            raise ConnectionError("the Pico did not come back. Unplug it and plug it back in, then try 'pico_link.py wifi'")
+        time.sleep(1)
+    show_wifi()
+
+
 if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["wires"]:
             check_wires()
+        elif sys.argv[1:] == ["wifi"]:
+            show_wifi()
+        elif sys.argv[1:2] == ["wifi"] and sys.argv[2:] in (["own"], ["home"], ["off"]):
+            set_wifi(sys.argv[2])
+        elif sys.argv[1:]:
+            sys.exit(__doc__.strip())
         else:
             loaded, trades, message = status()
             print(f"Pokemon loaded: {'yes' if loaded else 'no'}. Trades: {trades}. Now: {message}.")
     except (ConnectionError, ValueError) as e:
+        if str(e) == "unknown command":
+            e = "the program on the Pico is too old for this. Copy all of it to the Pico again"
         sys.exit(f"Problem: {e}")

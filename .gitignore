@@ -13,6 +13,9 @@ battle/my_team.json
 # The Pokemon you put on the Pico last
 last_offer.bin
 
+# The Pico's Wi-Fi settings, with passwords. They only belong on the Pico
+wifi.json
+
 # Downloaded or built on each computer. pico/engine.bin is kept, so nobody has to build it.
 battle/engine/
 battle/tools/

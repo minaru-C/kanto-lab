@@ -16,7 +16,7 @@ class Battle(Trade):
     """Does trades and battles. The two have separate Pokemon: load() for trades, load_team() for battles."""
 
     def __init__(self):
-        self.trade_tx = self.team_tx = self.team = None
+        self.trade_tx = self.team_tx = self.team = self.offer = None
         self.colosseum = None               # which room the player picked, None before that
         self.rx = bytearray(RX_LEN)         # what the Game Boy sent when it sat down
         self.count = 0
@@ -26,7 +26,7 @@ class Battle(Trade):
 
     def load(self, block):
         super().load(block)
-        self.trade_tx = self.tx_party, self.tx_patch
+        self.offer, self.trade_tx = bytes(block), (self.tx_party, self.tx_patch)
 
     def load_team(self, block):
         """Set our team for battles: 11-byte trainer name + 404-byte party block with 1 to 6 Pokemon."""

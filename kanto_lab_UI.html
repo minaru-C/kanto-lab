@@ -71,7 +71,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 4px 20px 32px; }
 .bar i { display: block; height: 100%; background: var(--hp); transition: width .6s; }
 .bar i.half { background: var(--hp-half); }
 .bar i.low { background: var(--hp-low); }
-.mon .under { display: flex; justify-content: space-between; gap: 8px; }
+.mon .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; white-space: nowrap; }
 .balls { display: flex; gap: 4px; align-items: center; }
 .balls i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--lcd-ink); background: var(--lcd-ink); }
 .balls i.out { background: none; opacity: .55; }
@@ -253,17 +253,22 @@ const when = id => {
   return new Date(y, m - 1, d, h, min).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 };
 
+// On the page that the Pico serves by itself, battle/on_pico.js takes the place of kanto_lab_UI.py
+const pico = typeof kantoLab === 'undefined' ? null : kantoLab.start(), here = pico ? 'this page' : 'this computer';
+
 async function get(path) {
+  if (pico) return pico.get(path);
   const answer = await fetch(path), found = await answer.json();
   if (!answer.ok) throw new Error(found.error);
   return found;
 }
 async function post(path, data) {
+  if (pico) return pico.post(path, data);
   const answer = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
   const found = await answer.json();
   if (!answer.ok) throw new Error(found.error);
 }
-const explain = e => e instanceof TypeError ? 'Kanto Lab is not running. Start kanto_lab_UI.py again.' : e.message[0].toUpperCase() + e.message.slice(1).replace(/\.?$/, '.');
+const explain = e => e instanceof TypeError && !pico ? 'Kanto Lab is not running. Start kanto_lab_UI.py again.' : e.message[0].toUpperCase() + e.message.slice(1).replace(/\.?$/, '.');
 
 // ---- A battle: the screen, the chart and the choices. The same for the one going on and for the old ones ----
 
@@ -412,7 +417,8 @@ function drawState() {
     $('trouble').hidden = on && (s.watching || page === 'trade') || page === 'choose' || page === 'past';
     $('trouble').replaceChildren(...(on ? [el('p', null, 'You can choose opponents, but to watch battles here you first have to build the engine for this computer. battle/README.md says how.')]
       : [el('h3', null, s.problem ? s.problem[0].toUpperCase() + s.problem.slice(1) + '.' : 'Looking for the Pico.'),
-         el('p', {class: 'soft'}, 'It has to be plugged in to this computer, and only one program can use it at a time. If play.py or the older trade page is running, stop that one. This page keeps trying.')]));
+         el('p', {class: 'soft'}, pico ? 'Does it have power, and is this device on the same Wi-Fi network? This page keeps trying.'
+           : 'It has to be plugged in to this computer, and only one program can use it at a time. If play.py or the older trade page is running, stop that one. This page keeps trying.')]));
   });
   part('opponent', [on, s.opponent, s.gauntlet, s.waiting, s.working, s.going, s.battle && s.battle.over, !!options], () => options && drawOpponent(s));
   part('trade', [on, s.offer, s.offering, s.not_taken, s.trade, s.going], () => drawOffer(s));
@@ -470,7 +476,7 @@ function drawOffer(s) {
     parts.push(last ? el('p', null, 'Next, the Pico offers you ' + name + '. You can trade as often as you like.') : el('h2', null, 'The Pico offers you ' + name));
     if (p.impossible) parts.push(el('p', {class: 'small soft'}, 'You could not get it like this in Red, Blue and Yellow: ' + p.impossible + '. The trade works all the same.'));
   } else if (t.loaded) parts.push(el('h2', null, 'The Pico has a Pokemon to trade'), el('p', {class: 'soft'}, 'This page does not know which one, because it was put there from another computer or with an earlier version.'));
-  else parts.push(el('h2', null, 'The Pico has nothing to trade yet'), el('p', null, 'Make a Pokemon below. The Pico remembers it, also without power or this computer.'));
+  else parts.push(el('h2', null, 'The Pico has nothing to trade yet'), el('p', null, 'Make a Pokemon below. The Pico remembers it, also without power or ' + here + '.'));
   if (t.loaded || s.offering) {
     const item = (n, ...what) => el('li', {class: n < step ? 'done' : '', ...(n === step ? {'aria-current': 'step'} : {})}, el('div', null, what));
     parts.push(el('ol', {class: 'todo'}, item(1, 'On the Game Boy, talk to the Cable Club attendant and choose TRADE CENTER.'), item(2, 'Sit down at the table.'),
@@ -517,10 +523,10 @@ async function listen() {
       if (page === 'trade') drawMake();
     } catch (e) {
       state = {...state, version: -1, connected: false};
-      $('status').className = ''; $('status').textContent = 'Kanto Lab is not running';
+      $('status').className = ''; $('status').textContent = pico ? 'This page does not work' : 'Kanto Lab is not running';
       $('trouble').hidden = false; $('opponent').hidden = true; $('offer').replaceChildren();
-      $('trouble').replaceChildren(el('h3', null, e instanceof TypeError ? 'Kanto Lab is not running.' : explain(e)),
-        el('p', {class: 'soft'}, 'Start it again in a terminal with python3 kanto_lab_UI.py, and this page goes on by itself. The Pico plays without it too.'));
+      $('trouble').replaceChildren(el('h3', null, e instanceof TypeError && !pico ? 'Kanto Lab is not running.' : explain(e)),
+        !pico && el('p', {class: 'soft'}, 'Start it again in a terminal with python3 kanto_lab_UI.py, and this page goes on by itself. The Pico plays without it too.'));
       delete drawn.trouble; delete drawn.opponent; delete drawn.trade;
       await new Promise(done => setTimeout(done, 1500));
     }
@@ -616,7 +622,7 @@ const FORMS = {
       const first = el('button', {type: 'button', class: 'other', onclick: () => { ask.hidden = false; first.hidden = true; }}, 'Start again from Brock');
       return [first, ask];
     };
-    return [el('h2', null, 'Gauntlet'), el('p', null, 'Every gym leader, the Elite Four and the Champion, one after the other. The Pico remembers how far you are, also without this computer. Lose to one of the last five, and you start again at Lorelei.'),
+    return [el('h2', null, 'Gauntlet'), el('p', null, 'Every gym leader, the Elite Four and the Champion, one after the other. The Pico remembers how far you are, also without ' + here + '. Lose to one of the last five, and you start again at Lorelei.'),
       place && pips(place), place && el('p', {class: 'soft'}, place.at + ' of ' + place.count + ' beaten, ' + place.lost + ' lost. Next is ' + title(options.gauntlet[place.at]) + '.'),
       el('label', {class: 'check'}, change, el('span', null, begun ? 'Change their level or skill, and keep my place' : 'Change their level or skill')), fields,
       submit(begun ? 'Go on with the gauntlet' : 'Start the gauntlet', settings, sure)];
@@ -647,7 +653,7 @@ const FORMS = {
   },
   stored() {
     const level = stepper(null, 2, 100, 'Like yours last time'), size = stepper(null, 1, 6, 'As many as you had'), skill = skills('As when they were made');
-    return [el('h2', null, 'Stored teams'), el('p', null, 'Go back to the random teams that are kept on the Pico. It brings a new one to every battle, with or without this computer.'),
+    return [el('h2', null, 'Stored teams'), el('p', null, 'Go back to the random teams that are kept on the Pico. It brings a new one to every battle, with or without ' + here + '.'),
       el('div', {class: 'fields'}, field('Level', level), field('How many Pokemon', size), field('How far the AI thinks', skill)),
       submit('Battle the stored teams', () => ({opponent: 'stored', level: level.get(), size: size.get(), skill: skill.value || null}))];
   },
@@ -680,7 +686,7 @@ const FORMS = {
 };
 
 function drawForm() {
-  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, text]) => el('button', {type: 'button', ...(k === kind ? {'aria-current': 'true'} : {}), onclick: () => { kind = k; drawForm(); }}, text)));
+  $('kinds').replaceChildren(...Object.entries(KINDS).filter(([k]) => k !== 'random' || options.difficulties).map(([k, text]) => el('button', {type: 'button', ...(k === kind ? {'aria-current': 'true'} : {}), onclick: () => { kind = k; drawForm(); }}, text)));
   $('kinds').querySelector('[aria-current]').scrollIntoView({block: 'nearest', inline: 'center'});
   $('form').replaceChildren(...FORMS[kind]().flat().filter(Boolean));
 }
@@ -699,7 +705,7 @@ async function drawPast(id) {
     const battles = await get('/battles');
     list.replaceChildren(battles.length ? el('ul', {class: 'battles card'}, battles.map(b => el('li', null, el('button', {type: 'button', onclick: () => drawPast(b.id)},
         el('b', {class: RESULTS[b.result][1]}, RESULTS[b.result][0]), el('span', null, b.you + ' against ' + b.opponent), el('span', {class: 'when small soft'}, when(b.id))))))
-      : el('p', {class: 'card'}, 'No battle is saved yet. Every battle is saved while this page or play.py is running.'));
+      : el('p', {class: 'card'}, 'No battle is saved yet. ' + (pico ? 'This browser saves every battle that this page sees.' : 'Every battle is saved while this page or play.py is running.')));
   } catch (e) { list.replaceChildren(el('p', {class: 'card wrong'}, explain(e))); }
 }
 

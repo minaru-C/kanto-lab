@@ -42,7 +42,7 @@ it too.
 **Trade evolutions, without a second Game Boy.** To the game this is an ordinary trade, so the Haunter that the Pico
 sends becomes a Gengar. In Gen 1, Kadabra, Machoke and Graveler evolve this way too.
 
-You build the Pokemon on a page on your computer:
+You build the Pokemon on a page on your phone or computer:
 
 - **Any of the 151**, including Mew and the ones your version does not have
 - Any level from 2 to 100, and any four moves
@@ -122,7 +122,7 @@ Pin 4 is not used.
 2. On the computer, in this folder:
 
        python3 -m pip install -r requirements.txt
-       python3 -m mpremote cp pico/*.py pico/engine.bin : + reset
+       python3 -m mpremote cp pico/*.py pico/engine.bin pico/page.gz : + reset
 
 3. Check the wiring. Start this, then talk to the Cable Club attendant:
 
@@ -130,9 +130,35 @@ Pin 4 is not used.
 
 ## Battle
 
-Choose who the Pico plays as, on a web page or in a terminal. The Pico remembers that, even without power.
+Choose who the Pico plays as: on a page that the Pico serves by itself, on a page on your computer, or in a terminal.
+The Pico remembers that, even without power.
 
-### On a web page
+### On your phone, tablet or computer, from the Pico itself
+
+The Pico makes its own Wi-Fi network, called Kanto Lab, and serves a page there. You need no app, no internet, and no
+computer after the first time. To get the password, connect the Pico to your computer once and run:
+
+    python3 pico_link.py wifi
+
+It says which network to join and which address to open, usually `http://192.168.4.1` or `http://kantolab.local`. Your
+phone will notice that this network has no internet. Stay connected to it anyway.
+
+The page chooses opponents, shows the battle while it goes on, and makes Pokemon to [trade](#trade). You can open it on
+several devices, also in the middle of a battle. Your browser does the work: it follows the battle, looks back at it
+afterwards, and saves it on that device while the page is open. Only new random teams need a computer, but the Pico can
+[store 1,000 of them](#new-teams-without-the-computer).
+
+The Pico can also join your Wi-Fi at home, so that your phone keeps its internet:
+
+    python3 pico_link.py wifi home      # asks for the name and the password, and stores them only on the Pico
+    python3 pico_link.py wifi own       # its own network again
+    python3 pico_link.py wifi off       # no Wi-Fi
+
+It only sees 2.4 GHz networks. If it cannot get in, it makes its own network after 40 seconds. Everybody in the same
+network can open the page, so use a network you trust. The page cannot show or change the Wi-Fi settings: that takes the
+USB cable. The Pico stores the passwords unencrypted.
+
+### On a web page on your computer
 
     python3 kanto_lab_UI.py
 
@@ -245,7 +271,7 @@ The Pico's team cannot have Counter, Mimic, Metronome, Mirror Move or Transform.
 
     python3 kanto_lab_UI.py
 
-Open Trade on the page, make a Pokemon and put it on the Pico, then choose TRADE CENTER in the game. The page takes you
+Open Trade on this page or on the [Pico's own](#on-your-phone-tablet-or-computer-from-the-pico-itself), make a Pokemon and put it on the Pico, then choose TRADE CENTER in the game. The page takes you
 through the steps on the Game Boy, and shows who you gave and what you got.
 
 - **Trades are real: the Pokemon you give away is gone.** Try it with one you do not mind losing.
@@ -263,6 +289,8 @@ one choice per turn, and each works out the rest alone. So the Pico has to calcu
 cartridge does, bugs included. If it is wrong once, the two sides see different battles.
 
 - `pico/main.py` talks to the link port with the Pico's PIO.
+- `pico/web.py` and `pico/wifi.py` serve the page. The Game Boy always comes first: Wi-Fi waits while the two sides swap
+  their teams.
 - `pico/gen1_trade.py` and `pico/gen1_battle.py` are the link protocol.
 - `pico/gen1_duel.py` keeps the engine in step with the game and answers with the AI's choice.
 - `pico/engine.bin` is [pkmn/engine](https://github.com/pkmn/engine) with a small AI on top, as machine code that
@@ -278,7 +306,9 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 - Blue, Yellow, Green and versions in other languages
 - Modified games that run the link port at double speed
 - Computers other than a Mac with Apple silicon
-- The plain Pico 2, without Wi-Fi. Wi-Fi is not used so far, so it may well work.
+- The page that the Pico serves by itself, with a real Pico and a real Game Boy. So far it only ran in a simulation of
+  both.
+- The plain Pico 2, without Wi-Fi. It should work, but without that page.
 
 ## Similar projects
 
@@ -301,7 +331,7 @@ The battle engine is [pkmn/engine](https://github.com/pkmn/engine), and what is 
 a lot to the [pret](https://github.com/pret/pokered) disassembly. This project is under the [MIT license](LICENSE).
 The random teams use the Gen 1 sets and rules of [Pokemon Showdown](https://github.com/smogon/pokemon-showdown)
 (MIT license), and what each Pokemon can learn and where it is found comes from [PokeAPI](https://github.com/PokeAPI/pokeapi)
-(BSD license). Their licenses and those of the parts inside `engine.bin` are in [licenses](licenses). The strong teams
+(BSD license). Their licenses and those of the parts inside `engine.bin`, `box.wasm` and `page.gz` are in [licenses](licenses). The strong teams
 use [Smogon's usage statistics](https://www.smogon.com/stats/) for November 2026, which are
 [in the public domain](https://github.com/pkmn/smogon).
 

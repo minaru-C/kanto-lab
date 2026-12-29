@@ -5,7 +5,8 @@ from gbsim import PROJ
 none = lambda *a, **k: None
 PIO = types.SimpleNamespace(OUT_HIGH=0, SHIFT_LEFT=0)
 sys.modules['rp2'] = types.SimpleNamespace(asm_pio=lambda **k: lambda f: f, asm_pio_encode=none, PIO=PIO, StateMachine=none)
-sys.modules['machine'] = types.SimpleNamespace(Pin=none, mem32={})
+Pin = type('Pin', (), dict(IN=0, PULL_UP=0, __init__=none))
+sys.modules['machine'] = types.SimpleNamespace(Pin=Pin, mem32={}, disable_irq=none, enable_irq=none, reset=none)
 sys.path[:0] = [str(PROJ / 'pico'), str(PROJ / 'battle/native')]
 import main
 from gen1_battle import Battle
