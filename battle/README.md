@@ -108,7 +108,8 @@ they are never off for more than two seconds: it is 1.2 at most.
 Before a swap the bytes come every 15 ms, so `main.py` only does one thing before it looks at the Game Boy again: one
 command for the page, or one part of an answer, or a clean-up. All commands of a request at once took longer than that.
 On the real Pico the longest step of the web server takes 10 ms and a clean-up 12 ms, with a phone on the page. Recorded
-signals on spare pins then got every answer in time: 28 swaps, and a whole trade and battle.
+signals on spare pins then got every answer in time: 28 swaps, and a whole trade and battle. That is also so while an
+iPhone has the page open in its small window and keeps looking for the internet.
 
 ## The page on the Pico
 

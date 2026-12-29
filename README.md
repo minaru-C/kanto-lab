@@ -318,7 +318,7 @@ If the Pico does get out of step, it runs from the battle, so your game is not s
 - Computers other than a Mac with Apple silicon
 - Trades of a Pokemon made on the new web pages, with a real Game Boy. Battles with the Pico's own page on a phone work
   there.
-- The small window that opens the Pico's page by itself, on real phones. So far it only opened in a simulation.
+- The small window that opens the Pico's page by itself, on other devices than an iPhone. It works there.
 - The plain Pico 2, without Wi-Fi. It should work, but without that page.
 
 ## Similar projects
